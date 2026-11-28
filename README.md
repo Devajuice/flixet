@@ -16,7 +16,7 @@ A modern, free movie and TV show streaming aggregator built with Next.js. Stream
 - 🎨 **Premium UI** - Cinematic dark UI with liquid-glass surfaces, smooth motion, and glass-styled buttons
 - 💊 **Floating Navbar** - Glass pill header with animated glide pill navigation; desktop nav links to Movies/TV pages directly
 - 📱 **Mobile Navigation** - Fixed bottom glass tab bar (Home/Movies/TV/Watchlist/Search) with active pill indicator
-- 🏠 **Netflix-style Home** - Full-bleed hero with trailer background, Home/Movies/TV filter pills, continuous infinite scroll for Movies/TV, and Continue Watching in Home view
+- 🏠 **Netflix-style Home** - Full-bleed hero, Home/Movies/TV filter pills, continuous infinite scroll for Movies/TV, and Continue Watching in Home view
 - 🏷️ **Hover-reveal cards** - Poster-first movie/TV cards that reveal details (title, rating, year, type) on hover
 - 🗂️ **Rich Browse Pages** - Movies/TV catalog with genre rail, sort, slide-in glass filter drawer, Infinite/Pages toggle
 - 🌍 **Auto region (OTT filter)** - “Streaming now (OTT)” uses **auto-detected region** (via server geo headers) with TMDb watch-provider filters
@@ -24,8 +24,8 @@ A modern, free movie and TV show streaming aggregator built with Next.js. Stream
 - 🎯 **Advanced Filters** - Genre, rating, year presets/slider, exact date range, and streaming availability toggle
 - 🚀 **Coming Soon** - Dedicated pages for upcoming movies and airing TV shows
 - ♾️ **Infinite Scroll** - Seamlessly load more content as you browse
-- 🎞️ **Continue Watching** - Pick up right where you left off with episode tracking
-- 📺 **TV experience (redesigned)** - Scrollable desktop season selector, mobile season dropdown, selected-episode preview panel, and a boxed episode grid (EP1, EP2...); upcoming episodes are selectable with local release dates and clear upcoming indicators; watched episodes show tick marks
+- 🎞️ **Continue Watching** - Landscape resume cards with progress, remaining time, and remove action to pick up right where you left off
+- 📺 **TV experience (redesigned)** - Full-screen hero with title/metadata overlay, custom season dropdown, thumbnail episode cards directly below the hero, click-to-play episodes, watched toggle with auto-mark-on-play, and clear watched/upcoming indicators
 - 🖼️ **Image Handling** - Next.js `Image` with unoptimized delivery for TMDB assets to avoid Vercel image-transformation quota issues
 - ♿️ **Accessibility** - Focus states, skip-to-content, reduced-motion support (including hero trailer behavior), and ARIA improvements
 - 💫 **Loading Skeletons** - Smooth loading states with shimmer animations
@@ -67,10 +67,10 @@ A modern, free movie and TV show streaming aggregator built with Next.js. Stream
 - [x] ~~Amber/Orange Color Scheme (black base)~~ → now **Premium champagne gold + liquid glass**
 - [x] ~~Mobile Bottom Sheet Menu~~
 - [x] ~~Split-Tile Card Redesign (home rows + catalog grids)~~ → now **poster hover-reveal cards**
-- [x] ~~Episode List Improvements (2-column grid, compact mobile cards)~~ → now **season pills + episode rail + detail panel**
+- [x] ~~Episode List Improvements (2-column grid, compact mobile cards)~~ → now **season dropdown + thumbnail episode cards with watched toggles**
 - [x] ~~UI Primitives (toast, tooltip, accordion, pagination, range slider, calendar)~~
 - [x] ~~Paged Browsing Mode (toggle alongside infinite scroll)~~
-- [x] ~~Hero trailer autoplay on Home/Movie (muted, reduced-motion aware)~~
+- [x] ~~Hero trailer autoplay on Home/Movie (muted, reduced-motion aware)~~ → **removed** (static hero backdrops used instead)
 - [x] ~~Auto-detected region “Streaming now (OTT)” filter in catalog~~
 
 ## 🛠️ Tech Stack
@@ -207,6 +207,7 @@ Flixet/
 - **Episode Tracking**: Remembers the last season and episode for TV shows
 - **Deep Linking**: Clicking a continue watching item takes you directly to the right episode
 - **Real Progress**: Viewing time is measured while the player is open and stored as watch progress (capped at 99%)
+- **Resume Cards**: Landscape continue-watching cards show artwork, episode/progress context, remaining time, and a remove action
 
 ### Search Functionality
 
@@ -226,7 +227,7 @@ Flixet/
 
 - **Multiple Sources**: Embedded playback from third-party providers with in-player server switching
 - **Default Player**: CineSrc by default, with a loading hint to try another server if playback stalls
-- **Server Options**: CineSrc, VidCore, VidLink, VidEasy, VidSrc, AutoEmbed (TV), and 2embed (availability varies by title/region)
+- **Server Options**: CineSrc, VidCore, VidLink, VidSrc, AutoEmbed (TV), and 2embed (availability varies by title/region)
 - **HD Quality**: Most content available in high definition
 
 ### Ratings & Movie Details

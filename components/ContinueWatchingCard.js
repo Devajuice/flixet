@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import Image from "next/image";
-import { X } from "lucide-react";
+import { Play, Trash2 } from "lucide-react";
 import { useContinueWatching } from "@/context/ContinueWatchingContext";
 
 export default function ContinueWatchingCard({ item }) {
@@ -13,30 +13,20 @@ export default function ContinueWatchingCard({ item }) {
     removeFromContinueWatching(item.id, item.type);
   };
 
-  const getEpisodeInfo = () => {
-    if (item.type === "tv" && item.season && item.episode) {
-      return `S${item.season} · E${item.episode}`;
-    }
-    return null;
-  };
+  const episodeInfo =
+    item.type === "tv" && item.season && item.episode
+      ? `S${item.season} · E${item.episode}`
+      : null;
 
-  // Convert progress % + runtime into a readable timestamp e.g. "14:22"
-  const getTimestamp = () => {
-    if (!item.runtime || !item.progress) return null;
-    const elapsed = Math.floor((item.progress / 100) * item.runtime * 60);
-    const m = Math.floor(elapsed / 60);
-    const s = elapsed % 60;
-    return `${m}:${s.toString().padStart(2, "0")}`;
-  };
+  const progressPercent = Math.min(Math.max(item.progress || 0, 0), 100);
+  const runtimeMinutes = Number(item.runtime) || 0;
+  const remainingMinutes =
+    runtimeMinutes > 0 ? Math.max(0, Math.round(runtimeMinutes * (1 - progressPercent / 100))) : null;
 
-  const progressPercent = Math.min(item.progress || 0, 100);
-  const timestamp = getTimestamp();
-  const episodeInfo = getEpisodeInfo();
-
-  const imageUrl = item.poster_path
-    ? `https://image.tmdb.org/t/p/w342${item.poster_path}`
-    : item.backdrop_path
-      ? `https://image.tmdb.org/t/p/w500${item.backdrop_path}`
+  const imageUrl = item.backdrop_path
+    ? `https://image.tmdb.org/t/p/w780${item.backdrop_path}`
+    : item.poster_path
+      ? `https://image.tmdb.org/t/p/w500${item.poster_path}`
       : "/placeholder.png";
 
   const linkUrl =
@@ -44,289 +34,213 @@ export default function ContinueWatchingCard({ item }) {
       ? `/tv/${item.id}?season=${item.season}&episode=${item.episode}`
       : `/movie/${item.id}`;
 
+  const title = item.title || item.name || "Untitled";
+
   return (
-    <div className="cw-card-link" style={{ position: "relative" }}>
-      {/* ── Remove button ──────────────────────── */}
-      <button
-        onClick={handleRemove}
-        className="cw-remove"
-        aria-label={`Remove ${item.title || item.name} from continue watching`}
-        style={{
-          position: "absolute",
-          top: 6,
-          right: 6,
-          zIndex: 20,
-          background: "rgba(0, 0, 0, 0.65)",
-          border: "1px solid rgba(255, 255, 255, 0.1)",
-          borderRadius: "50%",
-          width: 18,
-          height: 18,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          cursor: "pointer",
-          color: "rgba(255, 255, 255, 0.7)",
-          backdropFilter: "blur(4px)",
-        }}
-      >
-        <X size={10} />
-      </button>
-
-      <Link href={linkUrl} style={{ textDecoration: "none", color: "inherit" }}>
-        <div className="cw-card">
-          {/* ── Thumbnail ──────────────────────────── */}
-          <div className="cw-thumb" style={{ position: "relative" }}>
-            <Image
-              src={imageUrl}
-              alt={item.title || item.name}
-              fill
-              sizes="(max-width: 768px) 140px, 180px"
-              style={{ objectFit: "cover", display: "block" }}
-            />
-
-            {/* Play circle */}
-            <div className="cw-play-overlay">
-              <div className="cw-play-btn">
-                <span className="cw-play-icon" />
-              </div>
-            </div>
-
-            {/* Episode badge — top left */}
-            {episodeInfo && <div className="cw-ep-badge">{episodeInfo}</div>}
-
-            {/* Timestamp — bottom right of thumb */}
-            {timestamp && <div className="cw-timestamp">{timestamp}</div>}
+    <article className="cw-card">
+      <Link href={linkUrl} className="cw-media-link" aria-label={`Continue watching ${title}${episodeInfo ? ` ${episodeInfo}` : ""}`}>
+        <div className="cw-media">
+          <Image
+            src={imageUrl}
+            alt={title}
+            fill
+            sizes="(max-width: 640px) 80vw, (max-width: 1024px) 320px, 360px"
+            style={{ objectFit: "cover" }}
+          />
+          <div className="cw-media-overlay" />
+          <div className="cw-badges">
+            <span className="cw-type">{item.type === "tv" ? "TV Series" : "Movie"}</span>
+            {episodeInfo && <span className="cw-episode">{episodeInfo}</span>}
           </div>
-
-          {/* ── Progress bar ────────────────────────── */}
-          <div className="cw-progress-track">
-            <div
-              className="cw-progress-fill"
-              style={{ width: `${progressPercent}%` }}
-            />
-          </div>
-
-          {/* ── Info ───────────────────────────────── */}
-          <div className="cw-info">
-            <h3 className="cw-title">{item.title || item.name}</h3>
-            {episodeInfo && <p className="cw-meta">{episodeInfo}</p>}
+          <div className="cw-play">
+            <span className="cw-play-circle">
+              <Play size={18} fill="currentColor" color="currentColor" style={{ marginLeft: 2 }} />
+            </span>
           </div>
         </div>
-
-        <style jsx>{`
-          .cw-card-link {
-            display: block;
-            text-decoration: none;
-            color: inherit;
-          }
-
-          /* ── Shell ───────────────────────────────── */
-          .cw-card {
-            position: relative;
-            background: var(--bg-secondary);
-            border-radius: 12px;
-            overflow: hidden;
-            box-shadow: var(--shadow-md);
-            transition:
-              transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1),
-              box-shadow 0.28s ease;
-          }
-          .cw-card:hover {
-            transform: translateY(-4px) scale(1.02);
-            box-shadow:
-              0 12px 28px rgba(0, 0, 0, 0.7),
-              0 0 0 1px var(--accent-border),
-              0 0 18px rgba(245, 158, 11, 0.15);
-          }
-          .cw-card:active {
-            transform: scale(0.97);
-            transition-duration: 0.1s;
-          }
-
-          /* ── Remove ──────────────────────────────── */
-          .cw-remove {
-            position: absolute;
-            top: 6px;
-            right: 6px;
-            z-index: 10;
-            background: rgba(0, 0, 0, 0.65);
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            border-radius: 50%;
-            width: 18px;
-            height: 18px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            cursor: pointer;
-            color: rgba(255, 255, 255, 0.7);
-            opacity: 0;
-            transform: translateY(-2px);
-            transition:
-              opacity 0.2s ease,
-              transform 0.2s ease,
-              background 0.2s ease;
-            backdrop-filter: blur(4px);
-          }
-          .cw-card:hover .cw-remove {
-            opacity: 1;
-            transform: translateY(0);
-          }
-          .cw-remove:hover {
-            background: rgba(220, 50, 50, 0.85);
-            border-color: transparent;
-            color: white;
-          }
-
-          /* ── Thumb ───────────────────────────────── */
-          .cw-thumb {
-            position: relative;
-            aspect-ratio: 2 / 3;
-            overflow: hidden;
-            background: var(--bg-tertiary);
-          }
-          .cw-thumb img {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-            display: block;
-            transition:
-              transform 0.45s ease,
-              filter 0.35s ease;
-          }
-          .cw-card:hover .cw-thumb img {
-            transform: scale(1.06);
-            filter: brightness(0.42) saturate(1.1);
-          }
-          .cw-thumb::before {
-            content: "";
-            position: absolute;
-            bottom: 0;
-            left: 0;
-            right: 0;
-            height: 55%;
-            background: linear-gradient(
-              to top,
-              rgba(10, 10, 10, 0.88) 0%,
-              transparent 100%
-            );
-            pointer-events: none;
-            z-index: 1;
-          }
-
-          /* ── Play overlay ────────────────────────── */
-          .cw-play-overlay {
-            position: absolute;
-            inset: 0;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            z-index: 3;
-            opacity: 0;
-            transition: opacity 0.25s ease;
-          }
-          .cw-card:hover .cw-play-overlay {
-            opacity: 1;
-          }
-          .cw-play-btn {
-            width: 44px;
-            height: 44px;
-            background: linear-gradient(135deg, #d97706, #f59e0b);
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            box-shadow: 0 4px 14px rgba(245, 158, 11, 0.5);
-            transform: scale(0.82);
-            transition: transform 0.2s ease;
-          }
-          .cw-card:hover .cw-play-btn {
-            transform: scale(1);
-          }
-          .cw-play-icon {
-            width: 0;
-            height: 0;
-            border-style: solid;
-            border-width: 5px 0 5px 8px;
-            border-color: transparent transparent transparent #ffffff;
-            margin-left: 2px;
-          }
-
-          /* ── Episode badge ───────────────────────── */
-          .cw-ep-badge {
-            position: absolute;
-            top: 6px;
-            left: 6px;
-            z-index: 2;
-            background: rgba(0, 0, 0, 0.72);
-            border: 1px solid var(--accent-border);
-            border-radius: 4px;
-            padding: 2px 6px;
-            font-size: 9px;
-            font-weight: 700;
-            color: var(--accent);
-            letter-spacing: 0.05em;
-            backdrop-filter: blur(4px);
-          }
-
-          /* ── Timestamp badge ─────────────────────── */
-          .cw-timestamp {
-            position: absolute;
-            bottom: 6px;
-            right: 6px;
-            z-index: 2;
-            background: rgba(0, 0, 0, 0.72);
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            border-radius: 4px;
-            padding: 2px 6px;
-            font-size: 9px;
-            font-weight: 600;
-            color: rgba(255, 255, 255, 0.72);
-            letter-spacing: 0.02em;
-            backdrop-filter: blur(4px);
-          }
-
-          /* ── Progress bar ────────────────────────── */
-          .cw-progress-track {
-            height: 3px;
-            background: rgba(255, 255, 255, 0.06);
-          }
-          .cw-progress-fill {
-            height: 100%;
-            background: linear-gradient(90deg, #d97706, #fbbf24);
-            border-radius: 0 1px 1px 0;
-            transition: width 0.3s ease;
-          }
-
-          /* ── Info ────────────────────────────────── */
-          .cw-info {
-            padding: 7px 9px 8px;
-            background: var(--bg-secondary);
-          }
-          .cw-title {
-            font-size: 11px;
-            font-weight: 600;
-            margin: 0 0 2px;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            color: var(--text-primary);
-            letter-spacing: 0.01em;
-            transition: color 0.2s;
-          }
-          .cw-card:hover .cw-title {
-            color: var(--accent);
-          }
-          .cw-meta {
-            font-size: 9px;
-            font-weight: 600;
-            color: var(--accent);
-            margin: 0;
-            letter-spacing: 0.05em;
-            text-transform: uppercase;
-            opacity: 0.8;
-          }
-        `}</style>
       </Link>
-    </div>
+
+      <div className="cw-progress" aria-hidden="true">
+        <div className="cw-progress-fill" style={{ width: `${progressPercent}%` }} />
+      </div>
+
+      <div className="cw-body">
+        <div className="cw-info">
+          <h3 className="cw-title" title={title}>{title}</h3>
+          <p className="cw-meta">
+            {episodeInfo ? episodeInfo : item.type === "tv" ? "Series" : "Movie"}
+            {remainingMinutes != null && remainingMinutes > 0 ? ` • ${remainingMinutes} min left` : progressPercent > 0 ? ` • ${progressPercent}% watched` : ""}
+          </p>
+        </div>
+
+        <div className="cw-actions">
+          <button type="button" className="cw-remove" onClick={handleRemove} aria-label={`Remove ${title} from continue watching`}>
+            <Trash2 size={14} />
+            Remove
+          </button>
+        </div>
+      </div>
+
+      <style jsx>{`
+        .cw-card {
+          flex: 0 0 280px;
+          width: 280px;
+          display: flex;
+          flex-direction: column;
+          background: linear-gradient(180deg, rgba(255,255,255,0.045) 0%, rgba(255,255,255,0.025) 100%);
+          border: 1px solid rgba(255,255,255,0.1);
+          border-radius: 18px;
+          overflow: hidden;
+          box-shadow: 0 10px 30px rgba(0,0,0,0.28);
+          transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+        }
+        .cw-card:hover {
+          transform: translateY(-4px);
+          border-color: rgba(255,255,255,0.18);
+          box-shadow: 0 18px 40px rgba(0,0,0,0.38);
+        }
+        .cw-media-link {
+          display: block;
+          color: inherit;
+          text-decoration: none;
+        }
+        .cw-media {
+          position: relative;
+          aspect-ratio: 16 / 9;
+          background: var(--bg-tertiary);
+          overflow: hidden;
+        }
+        .cw-media :global(img) {
+          transition: transform 0.45s ease, filter 0.35s ease;
+        }
+        .cw-card:hover .cw-media :global(img) {
+          transform: scale(1.04);
+          filter: brightness(0.74);
+        }
+        .cw-media-overlay {
+          position: absolute;
+          inset: 0;
+          background: linear-gradient(to top, rgba(0,0,0,0.65) 0%, rgba(0,0,0,0.05) 45%, rgba(0,0,0,0.15) 100%);
+          pointer-events: none;
+        }
+        .cw-badges {
+          position: absolute;
+          left: 12px;
+          top: 12px;
+          display: flex;
+          gap: 8px;
+          z-index: 2;
+        }
+        .cw-type, .cw-episode {
+          font-size: 10px;
+          font-weight: 700;
+          letter-spacing: 0.05em;
+          text-transform: uppercase;
+          padding: 5px 9px;
+          border-radius: 999px;
+          backdrop-filter: blur(8px);
+          -webkit-backdrop-filter: blur(8px);
+        }
+        .cw-type {
+          color: #fff;
+          background: rgba(0,0,0,0.5);
+          border: 1px solid rgba(255,255,255,0.14);
+        }
+        .cw-episode {
+          color: #fff;
+          background: rgba(229,9,20,0.82);
+          border: 1px solid rgba(229,9,20,0.35);
+        }
+        .cw-play {
+          position: absolute;
+          inset: 0;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          pointer-events: none;
+        }
+        .cw-play-circle {
+          width: 50px;
+          height: 50px;
+          border-radius: 50%;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          background: rgba(255,255,255,0.95);
+          color: #0a0a0a;
+          box-shadow: 0 8px 24px rgba(0,0,0,0.35);
+          transition: transform 0.25s ease;
+        }
+        .cw-card:hover .cw-play-circle { transform: scale(1.05); }
+        .cw-progress {
+          height: 4px;
+          background: rgba(255,255,255,0.12);
+        }
+        .cw-progress-fill {
+          height: 100%;
+          background: linear-gradient(90deg, #e50914, #ff5a67);
+          box-shadow: 0 0 12px rgba(229,9,20,0.35);
+        }
+        .cw-body {
+          padding: 14px;
+          display: flex;
+          flex-direction: column;
+          gap: 14px;
+          flex: 1;
+        }
+        .cw-title {
+          margin: 0 0 6px;
+          font-size: 1rem;
+          font-weight: 700;
+          line-height: 1.3;
+          color: var(--text-primary);
+          display: -webkit-box;
+          -webkit-line-clamp: 1;
+          -webkit-box-orient: vertical;
+          overflow: hidden;
+        }
+        .cw-meta {
+          margin: 0;
+          font-size: 0.82rem;
+          color: var(--text-tertiary);
+          line-height: 1.4;
+        }
+        .cw-actions {
+          display: flex;
+          gap: 10px;
+          margin-top: auto;
+        }
+        .cw-remove {
+          width: 100%;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          gap: 8px;
+          padding: 10px 12px;
+          border-radius: 10px;
+          font-size: 0.82rem;
+          font-weight: 600;
+          cursor: pointer;
+          transition: all 0.2s ease;
+          background: rgba(255,255,255,0.04);
+          color: var(--text-secondary);
+          border: 1px solid rgba(255,255,255,0.12);
+        }
+        .cw-remove:hover {
+          background: rgba(220,38,38,0.12);
+          border-color: rgba(220,38,38,0.35);
+          color: #ff6b6b;
+        }
+        @media (max-width: 768px) {
+          .cw-card { flex-basis: 260px; width: 260px; }
+        }
+        @media (max-width: 480px) {
+          .cw-card { flex-basis: 76vw; width: 76vw; max-width: 280px; }
+          .cw-body { padding: 12px; gap: 12px; }
+          .cw-actions { gap: 8px; }
+          .cw-remove { padding: 10px 8px; font-size: 0.8rem; gap: 6px; }
+        }
+      `}</style>
+    </article>
   );
 }

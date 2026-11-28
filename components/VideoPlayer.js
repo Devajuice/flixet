@@ -22,11 +22,6 @@ const SERVERS = {
       referrerPolicy: "strict-origin-when-cross-origin",
     },
     {
-      label: "VidEasy",
-      url: (id) => `https://player.videasy.net/movie/${id}`,
-      referrerPolicy: "strict-origin-when-cross-origin",
-    },
-    {
       label: "VidSrc",
       url: (id) => `https://vidsrc.sh/embed/movie?tmdb=${id}`,
       referrerPolicy: "strict-origin-when-cross-origin",
@@ -53,11 +48,6 @@ const SERVERS = {
       label: "VidLink",
       url: (id, s, e) =>
         `https://vidlink.pro/tv/${id}/${s}/${e}?primaryColor=3b82f6&autoplay=true&nextbutton=true`,
-      referrerPolicy: "strict-origin-when-cross-origin",
-    },
-    {
-      label: "VidEasy",
-      url: (id, s, e) => `https://player.videasy.net/tv/${id}/${s}/${e}`,
       referrerPolicy: "strict-origin-when-cross-origin",
     },
     {

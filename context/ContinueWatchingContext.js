@@ -141,6 +141,86 @@ export function ContinueWatchingProvider({ children }) {
     [continueWatching],
   );
 
+  const toggleEpisodeWatched = useCallback(
+    (id, season, episode, meta = {}) => {
+      update((prev) => {
+        const existing = prev.find((item) => item.id === id && item.type === "tv");
+        const key = String(season);
+        const epNum = Number(episode);
+        const toggle = (watchedEpisodes = {}) => {
+          const next = { ...watchedEpisodes };
+          const arr = Array.isArray(next[key]) ? next[key] : [];
+          next[key] = arr.includes(epNum) ? arr.filter((n) => n !== epNum) : [...arr, epNum];
+          return next;
+        };
+
+        if (!existing) {
+          return [
+            {
+              id,
+              type: "tv",
+              name: meta.name || "",
+              poster_path: meta.poster_path || null,
+              backdrop_path: meta.backdrop_path || null,
+              season: Number(season),
+              episode: epNum,
+              progress: 0,
+              watchedEpisodes: toggle({}),
+              lastWatched: new Date().toISOString(),
+            },
+            ...prev,
+          ].slice(0, 20);
+        }
+
+        return prev.map((item) => {
+          if (!(item.id === id && item.type === "tv")) return item;
+          return { ...item, watchedEpisodes: toggle(item.watchedEpisodes || {}) };
+        });
+      });
+    },
+    [update],
+  );
+
+  const markEpisodeWatched = useCallback(
+    (id, season, episode, meta = {}) => {
+      update((prev) => {
+        const existing = prev.find((item) => item.id === id && item.type === "tv");
+        const key = String(season);
+        const epNum = Number(episode);
+        const mark = (watchedEpisodes = {}) => {
+          const next = { ...watchedEpisodes };
+          const arr = Array.isArray(next[key]) ? next[key] : [];
+          next[key] = Array.from(new Set([...arr, epNum]));
+          return next;
+        };
+
+        if (!existing) {
+          return [
+            {
+              id,
+              type: "tv",
+              name: meta.name || "",
+              poster_path: meta.poster_path || null,
+              backdrop_path: meta.backdrop_path || null,
+              season: Number(season),
+              episode: epNum,
+              progress: 0,
+              watchedEpisodes: mark({}),
+              lastWatched: new Date().toISOString(),
+            },
+            ...prev,
+          ].slice(0, 20);
+        }
+
+        return prev.map((item) => {
+          if (!(item.id === id && item.type === "tv")) return item;
+          return { ...item, watchedEpisodes: mark(item.watchedEpisodes || {}) };
+        });
+      });
+    },
+    [update],
+  );
+
   const value = useMemo(
     () => ({
       continueWatching,
@@ -149,6 +229,8 @@ export function ContinueWatchingProvider({ children }) {
       clearContinueWatching,
       getProgress,
       isEpisodeWatched,
+      toggleEpisodeWatched,
+      markEpisodeWatched,
       formatTime, // Export helper
     }),
     [
@@ -158,6 +240,8 @@ export function ContinueWatchingProvider({ children }) {
       clearContinueWatching,
       getProgress,
       isEpisodeWatched,
+      toggleEpisodeWatched,
+      markEpisodeWatched,
     ],
   );
 

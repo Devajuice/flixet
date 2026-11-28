@@ -240,17 +240,6 @@ export default function MovieDetails({ params }) {
   const [showPlayer, setShowPlayer] = useState(false);
   const [showTrailer, setShowTrailer] = useState(false);
   const [imdbRating, setImdbRating] = useState(undefined);
-  const [now, setNow] = useState(() => Date.now());
-  const [reduceMotion, setReduceMotion] = useState(false);
-
-  useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 60000);
-    return () => clearInterval(timer);
-  }, []);
-  useEffect(() => {
-    if (typeof window === "undefined" || !window.matchMedia) return;
-    setReduceMotion(window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-  }, []);
   const { addToContinueWatching } = useContinueWatching();
   const { addToHistory } = useHistory();
   const hasAdded = useRef(false);
@@ -481,505 +470,153 @@ export default function MovieDetails({ params }) {
         )}
       </AnimatePresence>
 
-      {/* Backdrop hero */}
+      {/* Full-screen hero */}
       <div
+        className="movie-hero"
         style={{
           position: "relative",
           width: "100%",
-          height: "clamp(280px, 50vh, 500px)",
+          minHeight: "100svh",
           overflow: "hidden",
+          display: "flex",
+          alignItems: "flex-end",
         }}
       >
-        {trailer && !reduceMotion ? (
-          <div style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
-            <iframe
-              title="Movie trailer background"
-              src={`https://www.youtube.com/embed/${trailer.key}?autoplay=1&mute=1&controls=0&modestbranding=1&rel=0&loop=1&playlist=${trailer.key}&playsinline=1`}
-              allow="autoplay; encrypted-media"
-              style={{
-                position: "absolute",
-                top: "50%",
-                left: "50%",
-                width: "177.77vh",
-                height: "56.25vw",
-                minWidth: "100%",
-                minHeight: "100%",
-                transform: "translate(-50%, -50%)",
-                border: 0,
-                pointerEvents: "none",
-                opacity: 0.6,
-              }}
-            />
-          </div>
-        ) : backdrop ? (
+        {(backdrop || poster) && (
           <div style={{ position: "absolute", inset: 0 }}>
             <Image
-              src={backdrop}
+              src={backdrop || poster}
               alt=""
               fill
               sizes="100vw"
               priority
-              quality={75}
-              style={{ objectFit: "cover" }}
+              quality={80}
+              style={{ objectFit: "cover", objectPosition: "center top" }}
             />
           </div>
-        ) : null}
+        )}
+        <div style={{ position: "absolute", inset: 0, background: "linear-gradient(to top, var(--bg) 0%, rgba(10,10,10,0.92) 18%, rgba(10,10,10,0.45) 55%, rgba(10,10,10,0.25) 100%)" }} />
+        <div style={{ position: "absolute", inset: 0, background: "linear-gradient(to right, rgba(10,10,10,0.72) 0%, rgba(10,10,10,0.35) 45%, rgba(10,10,10,0.15) 100%)" }} />
+
         <div
+          className="movie-hero-content"
           style={{
-            position: "absolute",
-            inset: 0,
-            background:
-              "linear-gradient(to top, var(--bg) 0%, rgba(0, 0, 0, 0.65) 40%, rgba(0, 0, 0, 0.35) 100%)",
+            position: "relative",
+            zIndex: 2,
+            width: "100%",
+            maxWidth: 1400,
+            margin: "0 auto",
+            padding: "calc(var(--header-height) + 24px) var(--container-padding) clamp(32px, 6vw, 72px)",
           }}
-        />
-      </div>
-
-      {/* Detail content — poster + info */}
-      <div
-        style={{
-          maxWidth: 1400,
-          margin: "0 auto",
-          padding: "0 var(--container-padding)",
-        }}
-      >
-        <div className="movie-detail-grid">
-          {/* Poster */}
-          <div style={{ position: "relative" }}>
-            <div
-              className="movie-poster-wrapper"
-              style={{ position: "relative", aspectRatio: "2/3" }}
-            >
-              {poster ? (
-                <Image
-                  src={poster}
-                  alt={`${movie.title} poster`}
-                  fill
-                  sizes="(max-width: 768px) 260px, 500px"
-                  style={{
-                    borderRadius: "var(--radius-xl)",
-                    boxShadow: "0 16px 48px rgba(0, 0, 0, 0.6), 0 0 32px rgba(245, 158, 11, 0.15)",
-                    display: "block",
-                  }}
-                />
-              ) : (
-                <div
-                  style={{
-                    width: "100%",
-                    aspectRatio: "2/3",
-                    borderRadius: "var(--radius-xl)",
-                    background: "var(--bg-tertiary)",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    color: "var(--text-muted)",
-                    fontSize: 48,
-                    boxShadow: "var(--shadow-xl)",
-                  }}
-                >
-                  No Image
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* Info */}
-          <div>
-            {/* Title */}
+        >
+          <div style={{ maxWidth: 920 }}>
             {movie.genres?.length > 0 && (
-              <div
-                style={{
-                  display: "flex",
-                  gap: 8,
-                  flexWrap: "wrap",
-                  marginBottom: 12,
-                }}
-              >
-                {movie.genres.map((g) => (
-                  <span key={g.id} className="genre-pill">
-                    {g.name}
-                  </span>
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 14, alignItems: "center" }}>
+                {movie.genres.slice(0, 4).map((g) => (
+                  <span key={g.id} className="genre-pill">{g.name}</span>
                 ))}
               </div>
             )}
 
             <h1
               style={{
-                fontSize: "clamp(28px, 4vw, 48px)",
-                lineHeight: 1.1,
+                fontSize: "clamp(40px, 7vw, 88px)",
+                lineHeight: 0.95,
                 fontWeight: "var(--font-extrabold)",
-                letterSpacing: "-0.025em",
+                letterSpacing: "-0.04em",
                 color: "var(--text-primary)",
-                marginBottom: 12,
+                margin: "0 0 16px",
+                textWrap: "balance",
               }}
             >
               {movie.title}
             </h1>
 
             {tagline && (
-              <p
-                style={{
-                  fontSize: "var(--text-base)",
-                  color: "var(--text-tertiary)",
-                  fontStyle: "italic",
-                  marginBottom: 20,
-                }}
-              >
+              <p style={{ fontSize: "clamp(var(--text-sm), 2vw, var(--text-lg))", color: "rgba(255,255,255,0.72)", fontStyle: "italic", marginBottom: 20, maxWidth: 720 }}>
                 {tagline}
               </p>
             )}
 
-            {/* Scores + Meta */}
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: 20,
-                flexWrap: "wrap",
-                marginBottom: 28,
-              }}
-            >
+            <div style={{ display: "flex", alignItems: "center", gap: 20, flexWrap: "wrap", marginBottom: 24 }}>
               <ScoreRing score={movie.vote_average || 0} />
               {imdbRating?.rating && (
                 <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                  <span
-                    style={{
-                      background: "var(--gold)",
-                      color: "#000",
-                      fontSize: 10,
-                      fontWeight: 900,
-                      padding: "2px 6px",
-                      borderRadius: "var(--radius-sm)",
-                    }}
-                  >
-                    IMDb
-                  </span>
-                  <span
-                    style={{
-                      fontSize: "var(--text-base)",
-                      fontWeight: "var(--font-bold)",
-                      color: "var(--gold)",
-                    }}
-                  >
-                    {imdbRating.rating}
-                  </span>
-                  {imdbRating.votes && (
-                    <span
-                      style={{
-                        fontSize: "var(--text-xs)",
-                        color: "var(--text-tertiary)",
-                      }}
-                    >
-                      ({imdbRating.votes})
-                    </span>
-                  )}
+                  <span style={{ background: "var(--gold)", color: "#000", fontSize: 10, fontWeight: 900, padding: "2px 6px", borderRadius: "var(--radius-sm)" }}>IMDb</span>
+                  <span style={{ fontSize: "var(--text-base)", fontWeight: "var(--font-bold)", color: "var(--gold)" }}>{imdbRating.rating}</span>
                 </div>
               )}
-              {imdbRating?.rottenTomatoes && (
-                <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                  <span
-                    style={{
-                      background: "#fa320a",
-                      color: "#fff",
-                      fontSize: 10,
-                      fontWeight: 900,
-                      padding: "2px 6px",
-                      borderRadius: "var(--radius-sm)",
-                    }}
-                  >
-                    RT
-                  </span>
-                  <span
-                    style={{
-                      fontSize: "var(--text-base)",
-                      fontWeight: "var(--font-bold)",
-                      color: "var(--text-primary)",
-                    }}
-                  >
-                    {imdbRating.rottenTomatoes}
-                  </span>
+              {movie.release_date && (
+                <div style={{ display: "flex", alignItems: "center", gap: 6, color: "rgba(255,255,255,0.75)" }}>
+                  <Calendar size={14} />
+                  <span style={{ fontSize: "var(--text-sm)" }}>{formatDate(movie.release_date)}</span>
                 </div>
               )}
-              {imdbRating?.metacritic && (
-                <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                  <span
-                    style={{
-                      background: "#66cc33",
-                      color: "#000",
-                      fontSize: 10,
-                      fontWeight: 900,
-                      padding: "2px 6px",
-                      borderRadius: "var(--radius-sm)",
-                    }}
-                  >
-                    MC
-                  </span>
-                  <span
-                    style={{
-                      fontSize: "var(--text-base)",
-                      fontWeight: "var(--font-bold)",
-                      color: "var(--text-primary)",
-                    }}
-                  >
-                    {imdbRating.metacritic}
-                  </span>
+              {movie.runtime && (
+                <div style={{ display: "flex", alignItems: "center", gap: 6, color: "rgba(255,255,255,0.75)" }}>
+                  <Clock size={14} />
+                  <span style={{ fontSize: "var(--text-sm)" }}>{formatRuntime(movie.runtime)}</span>
                 </div>
               )}
-              <div
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 16,
-                  flexWrap: "wrap",
-                }}
-              >
-                {movie.release_date && (
-                  <div
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      gap: 6,
-                      color: "var(--text-secondary)",
-                    }}
-                  >
-                    <Calendar size={14} />
-                    <span style={{ fontSize: "var(--text-sm)" }}>
-                      {formatDate(movie.release_date)}
-                    </span>
-                  </div>
-                )}
-                {movie.runtime && (
-                  <div
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      gap: 6,
-                      color: "var(--text-secondary)",
-                    }}
-                  >
-                    <Clock size={14} />
-                    <span style={{ fontSize: "var(--text-sm)" }}>
-                      {formatRuntime(movie.runtime)}
-                    </span>
-                    <span style={{ fontSize: "var(--text-sm)", color: "var(--text-tertiary)" }}>
-                      • Ends at {new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" }).format(new Date(now + movie.runtime * 60 * 1000))}
-                    </span>
-                  </div>
-                )}
-              </div>
             </div>
 
-            {/* Watch Now / Trailer buttons */}
-            <div
-              style={{
-                display: "flex",
-                gap: 10,
-                alignItems: "center",
-                flexWrap: "wrap",
-                marginBottom: 32,
-              }}
-            >
-              <motion.button
-                whileHover={{ scale: 1.03 }}
-                whileTap={{ scale: 0.97 }}
-                onClick={() => setShowPlayer(true)}
-                className="btn btn-primary"
-                style={{
-                  padding: "clamp(10px, 2vw, 14px) clamp(20px, 4vw, 32px)",
-                  fontSize: "clamp(var(--text-sm), 2.5vw, var(--text-base))",
-                  fontWeight: "var(--font-bold)",
-                }}
-              >
-                <Play size={18} fill="currentColor" /> Watch Now
-              </motion.button>
-              {trailer && (
-                <motion.button
-                  whileHover={{ scale: 1.03 }}
-                  whileTap={{ scale: 0.97 }}
-                  onClick={() => setShowTrailer(true)}
-                  className="btn btn-secondary"
-                  style={{
-                    padding: "clamp(10px, 2vw, 14px) clamp(16px, 3vw, 24px)",
-                  }}
-                >
-                  <Film size={16} /> Trailer
-                </motion.button>
-              )}
-              <WatchlistButton
-                item={{
-                  id: movie.id,
-                  type: "movie",
-                  title: movie.title,
-                  poster_path: movie.poster_path,
-                  vote_average: movie.vote_average,
-                  release_date: movie.release_date,
-                }}
-                variant="large"
-              />
-              <ShareButton title={movie.title} href={`/movie/${movie.id}`} />
-            </div>
-
-            {/* Overview */}
             {movie.overview && (
-              <p
-                style={{
-                  fontSize: "clamp(var(--text-sm), 2.5vw, var(--text-base))",
-                  lineHeight: 1.85,
-                  color: "var(--text-secondary)",
-                  marginBottom: 32,
-                  maxWidth: 720,
-                }}
-              >
+              <p style={{ fontSize: "clamp(var(--text-sm), 2vw, var(--text-base))", lineHeight: 1.75, color: "rgba(255,255,255,0.78)", marginBottom: 28, maxWidth: 720, display: "-webkit-box", WebkitLineClamp: 4, WebkitBoxOrient: "vertical", overflow: "hidden" }}>
                 {movie.overview}
               </p>
             )}
 
-            {/* Metadata cards */}
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))",
-                gap: 12,
-                marginBottom: 32,
-              }}
-            >
-              {directors.length > 0 && (
-                <InfoCard
-                  icon={<Film size={18} />}
-                  label="Director"
-                  value={directors.map((d) => d.name).join(", ")}
-                />
+            <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+              <motion.button whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }} onClick={() => setShowPlayer(true)} className="btn btn-primary" style={{ padding: "clamp(12px, 2vw, 16px) clamp(22px, 4vw, 34px)", fontSize: "clamp(var(--text-sm), 2.5vw, var(--text-base))", fontWeight: "var(--font-bold)" }}>
+                <Play size={18} fill="currentColor" /> Watch Now
+              </motion.button>
+              {trailer && (
+                <motion.button whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }} onClick={() => setShowTrailer(true)} className="btn btn-secondary" style={{ padding: "clamp(12px, 2vw, 16px) clamp(16px, 3vw, 24px)" }}>
+                  <Film size={16} /> Trailer
+                </motion.button>
               )}
-              {writers.length > 0 && (
-                <InfoCard
-                  icon={<Globe size={18} />}
-                  label="Writer"
-                  value={writers.map((w) => w.name).join(", ")}
-                />
-              )}
-              {movie.original_language && (
-                <InfoCard
-                  icon={<Globe size={18} />}
-                  label="Language"
-                  value={
-                    new Intl.DisplayNames(["en"], { type: "language" }).of(
-                      movie.original_language,
-                    ) || movie.original_language
-                  }
-                />
-              )}
-              {movie.budget > 0 && (
-                <InfoCard
-                  icon={<Heart size={18} />}
-                  label="Budget"
-                  value={`$${(movie.budget / 1000000).toFixed(1)}M`}
-                />
-              )}
-              {movie.revenue > 0 && (
-                <InfoCard
-                  icon={<Star size={18} />}
-                  label="Revenue"
-                  value={`$${(movie.revenue / 1000000).toFixed(1)}M`}
-                />
-              )}
-              {movie.production_companies?.length > 0 && (
-                <InfoCard
-                  icon={<Film size={18} />}
-                  label="Studio"
-                  value={movie.production_companies
-                    .slice(0, 2)
-                    .map((c) => c.name)
-                    .join(", ")}
-                />
-              )}
-            </div>
-
-            {/* Watch providers */}
-            {watchProviders?.flatrate?.length > 0 && (
-              <div style={{ marginBottom: 32 }}>
-                <p
-                  style={{
-                    fontSize: "var(--text-xs)",
-                    fontWeight: "var(--font-bold)",
-                    color: "var(--text-tertiary)",
-                    textTransform: "uppercase",
-                    letterSpacing: "0.08em",
-                    marginBottom: 10,
-                  }}
-                >
-                  Available On
-                </p>
-                <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-                  {watchProviders.flatrate.map((p) => (
-                    <div
-                      key={p.provider_id}
-                      style={{ position: "relative", width: 36, height: 36 }}
-                    >
-                      <Image
-                        src={`${IMG}/w92${p.logo_path}`}
-                        alt={p.provider_name}
-                        title={p.provider_name}
-                        fill
-                        sizes="36px"
-                        style={{
-                          borderRadius: "var(--radius-md)",
-                          objectFit: "cover",
-                          border: "1px solid var(--border)",
-                        }}
-                      />
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* External links */}
-            <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
-              {movie.imdb_id && (
-                <a
-                  href={`https://www.imdb.com/title/${movie.imdb_id}/`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  style={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: 6,
-                    padding: "8px 14px",
-                    background: "rgba(245,197,24,0.08)",
-                    border: "1px solid rgba(245,197,24,0.2)",
-                    borderRadius: "var(--radius-lg)",
-                    color: "var(--gold)",
-                    fontSize: "var(--text-sm)",
-                    fontWeight: "var(--font-medium)",
-                    textDecoration: "none",
-                  }}
-                >
-                  IMDb <ExternalLink size={13} />
-                </a>
-              )}
-              {movie.homepage && (
-                <a
-                  href={movie.homepage}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  style={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: 6,
-                    padding: "8px 14px",
-                    background: "rgba(255,255,255,0.04)",
-                    border: "1px solid var(--border)",
-                    borderRadius: "var(--radius-lg)",
-                    color: "var(--text-secondary)",
-                    fontSize: "var(--text-sm)",
-                    fontWeight: "var(--font-medium)",
-                    textDecoration: "none",
-                  }}
-                >
-                  Official Site <ExternalLink size={13} />
-                </a>
-              )}
+              <WatchlistButton item={{ id: movie.id, type: "movie", title: movie.title, poster_path: movie.poster_path, vote_average: movie.vote_average, release_date: movie.release_date }} variant="large" />
+              <ShareButton title={movie.title} href={`/movie/${movie.id}`} />
             </div>
           </div>
+        </div>
+      </div>
+
+      {/* Details */}
+      <div style={{ maxWidth: 1400, margin: "0 auto", padding: "40px var(--container-padding) 0" }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))", gap: 12, marginBottom: 32 }}>
+          {directors.length > 0 && <InfoCard icon={<Film size={18} />} label="Director" value={directors.map((d) => d.name).join(", ")} />}
+          {writers.length > 0 && <InfoCard icon={<Globe size={18} />} label="Writer" value={writers.map((w) => w.name).join(", ")} />}
+          {movie.original_language && <InfoCard icon={<Globe size={18} />} label="Language" value={new Intl.DisplayNames(["en"], { type: "language" }).of(movie.original_language) || movie.original_language} />}
+          {movie.budget > 0 && <InfoCard icon={<Heart size={18} />} label="Budget" value={`$${(movie.budget / 1000000).toFixed(1)}M`} />}
+          {movie.revenue > 0 && <InfoCard icon={<Star size={18} />} label="Revenue" value={`$${(movie.revenue / 1000000).toFixed(1)}M`} />}
+          {movie.production_companies?.length > 0 && <InfoCard icon={<Film size={18} />} label="Studio" value={movie.production_companies.slice(0, 2).map((c) => c.name).join(", ")} />}
+        </div>
+
+        {watchProviders?.flatrate?.length > 0 && (
+          <div style={{ marginBottom: 32 }}>
+            <p style={{ fontSize: "var(--text-xs)", fontWeight: "var(--font-bold)", color: "var(--text-tertiary)", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 10 }}>Available On</p>
+            <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+              {watchProviders.flatrate.map((p) => (
+                <div key={p.provider_id} style={{ position: "relative", width: 36, height: 36 }}>
+                  <Image src={`${IMG}/w92${p.logo_path}`} alt={p.provider_name} title={p.provider_name} fill sizes="36px" style={{ borderRadius: "var(--radius-md)", objectFit: "cover", border: "1px solid var(--border)" }} />
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginBottom: 40 }}>
+          {movie.imdb_id && (
+            <a href={`https://www.imdb.com/title/${movie.imdb_id}/`} target="_blank" rel="noopener noreferrer" style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "8px 14px", background: "rgba(245,197,24,0.08)", border: "1px solid rgba(245,197,24,0.2)", borderRadius: "var(--radius-lg)", color: "var(--gold)", fontSize: "var(--text-sm)", fontWeight: "var(--font-medium)", textDecoration: "none" }}>
+              IMDb <ExternalLink size={13} />
+            </a>
+          )}
+          {movie.homepage && (
+            <a href={movie.homepage} target="_blank" rel="noopener noreferrer" style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "8px 14px", background: "rgba(255,255,255,0.04)", border: "1px solid var(--border)", borderRadius: "var(--radius-lg)", color: "var(--text-secondary)", fontSize: "var(--text-sm)", fontWeight: "var(--font-medium)", textDecoration: "none" }}>
+              Official Site <ExternalLink size={13} />
+            </a>
+          )}
         </div>
 
         {/* Cast */}

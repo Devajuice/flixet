@@ -15,6 +15,7 @@ import {
   CheckCircle2,
   ChevronLeft,
   ChevronRight as ChevronRightIcon,
+  ChevronDown,
   Check,
 } from "lucide-react";
 import Link from "next/link";
@@ -428,13 +429,15 @@ function TVShowDetailsContent({ params }) {
   const [showTrailer, setShowTrailer] = useState(false);
   const [selSeason, setSelSeason] = useState(null);
   const [selEpisode, setSelEpisode] = useState(null);
+  const [seasonOpen, setSeasonOpen] = useState(false);
+  const seasonMenuRef = useRef(null);
   const [seasonData, setSeasonData] = useState(null);
   const [loadingSeason, setLoadingSeason] = useState(false);
   const [externalIds, setExternalIds] = useState(null);
   const [showImdb, setShowImdb] = useState(undefined);
   const [omdbCache, setOmdbCache] = useState({});
   const omdbCacheRef = useRef({});
-  const { addToContinueWatching, isEpisodeWatched } = useContinueWatching();
+  const { addToContinueWatching, isEpisodeWatched, toggleEpisodeWatched, markEpisodeWatched } = useContinueWatching();
   const { addToHistory } = useHistory();
 
   const [prevShowId, setPrevShowId] = useState(showId);
@@ -573,6 +576,22 @@ function TVShowDetailsContent({ params }) {
     url.searchParams.set("episode", String(selEpisode));
     window.history.replaceState(window.history.state, "", url.toString());
   }, [showId, selSeason, selEpisode]);
+
+  useEffect(() => {
+    if (!seasonOpen) return;
+    const onPointer = (e) => {
+      if (seasonMenuRef.current && !seasonMenuRef.current.contains(e.target)) setSeasonOpen(false);
+    };
+    const onKey = (e) => { if (e.key === "Escape") setSeasonOpen(false); };
+    document.addEventListener("mousedown", onPointer);
+    document.addEventListener("touchstart", onPointer);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onPointer);
+      document.removeEventListener("touchstart", onPointer);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [seasonOpen]);
 
   useEffect(() => {
     if (!show || selSeason == null || selEpisode == null) return;
@@ -854,25 +873,28 @@ function TVShowDetailsContent({ params }) {
         )}
       </AnimatePresence>
 
-      {/* Backdrop hero */}
+      {/* Full-screen hero */}
       <div
+        className="tv-hero"
         style={{
           position: "relative",
           width: "100%",
-          height: "clamp(280px, 50vh, 500px)",
+          minHeight: "100svh",
           overflow: "hidden",
+          display: "flex",
+          alignItems: "flex-end",
         }}
       >
-        {backdrop && (
+        {(backdrop || poster) && (
           <div style={{ position: "absolute", inset: 0 }}>
             <Image
-              src={backdrop}
+              src={backdrop || poster}
               alt=""
               fill
               sizes="100vw"
               priority
-              quality={75}
-              style={{ objectFit: "cover" }}
+              quality={80}
+              style={{ objectFit: "cover", objectPosition: "center top" }}
             />
           </div>
         )}
@@ -881,68 +903,36 @@ function TVShowDetailsContent({ params }) {
             position: "absolute",
             inset: 0,
             background:
-              "linear-gradient(to top, var(--bg) 0%, rgba(0, 0, 0, 0.7) 40%, rgba(0, 0, 0, 0.4) 100%)",
+              "linear-gradient(to top, var(--bg) 0%, rgba(10,10,10,0.92) 18%, rgba(10,10,10,0.45) 55%, rgba(10,10,10,0.25) 100%)",
           }}
         />
-      </div>
+        <div
+          style={{
+            position: "absolute",
+            inset: 0,
+            background:
+              "linear-gradient(to right, rgba(10,10,10,0.72) 0%, rgba(10,10,10,0.35) 45%, rgba(10,10,10,0.15) 100%)",
+          }}
+        />
 
-      {/* Detail content — poster + info */}
-      <div
-        style={{
-          maxWidth: 1400,
-          margin: "0 auto",
-          padding: "0 var(--container-padding)",
-        }}
-      >
-        <div className="tv-detail-grid">
-          {/* Poster */}
-          <div style={{ position: "relative" }}>
-            <div
-              className="tv-poster-wrapper"
-              style={{ position: "relative", aspectRatio: "2/3" }}
-            >
-              {poster ? (
-                <Image
-                  src={poster}
-                  alt={`${show.name} poster`}
-                  fill
-                  sizes="(max-width: 768px) 260px, 500px"
-                  style={{
-                    borderRadius: "var(--radius-xl)",
-                    boxShadow: "0 16px 48px rgba(0, 0, 0, 0.6), 0 0 32px rgba(212, 175, 55, 0.2)",
-                    display: "block",
-                  }}
-                />
-              ) : (
-                <div
-                  style={{
-                    width: "100%",
-                    aspectRatio: "2/3",
-                    borderRadius: "var(--radius-xl)",
-                    background: "var(--bg-tertiary)",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    color: "var(--text-muted)",
-                    fontSize: 48,
-                    boxShadow: "var(--shadow-xl)",
-                  }}
-                >
-                  No Image
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* Info */}
-          <div className="tv-info-section">
-            {/* Status + Genres */}
+        <div
+          className="tv-hero-content"
+          style={{
+            position: "relative",
+            zIndex: 2,
+            width: "100%",
+            maxWidth: 1400,
+            margin: "0 auto",
+            padding: "calc(var(--header-height) + 24px) var(--container-padding) clamp(32px, 6vw, 72px)",
+          }}
+        >
+          <div style={{ maxWidth: 920 }}>
             <div
               style={{
                 display: "flex",
                 gap: 8,
                 flexWrap: "wrap",
-                marginBottom: 12,
+                marginBottom: 14,
                 alignItems: "center",
               }}
             >
@@ -962,7 +952,7 @@ function TVShowDetailsContent({ params }) {
               >
                 {status}
               </span>
-              {show.genres?.slice(0, 3).map((g) => (
+              {show.genres?.slice(0, 4).map((g) => (
                 <span key={g.id} className="genre-pill">
                   {g.name}
                 </span>
@@ -970,14 +960,15 @@ function TVShowDetailsContent({ params }) {
             </div>
 
             <h1
-              className="tv-show-title"
+              className="tv-hero-title"
               style={{
-                fontSize: "clamp(28px, 4vw, 48px)",
-                lineHeight: 1.1,
+                fontSize: "clamp(40px, 7vw, 88px)",
+                lineHeight: 0.95,
                 fontWeight: "var(--font-extrabold)",
-                letterSpacing: "-0.025em",
+                letterSpacing: "-0.04em",
                 color: "var(--text-primary)",
-                marginBottom: 12,
+                margin: "0 0 16px",
+                textWrap: "balance",
               }}
             >
               {show.name}
@@ -986,17 +977,17 @@ function TVShowDetailsContent({ params }) {
             {tagline && (
               <p
                 style={{
-                  fontSize: "var(--text-base)",
-                  color: "var(--text-tertiary)",
+                  fontSize: "clamp(var(--text-sm), 2vw, var(--text-lg))",
+                  color: "rgba(255,255,255,0.72)",
                   fontStyle: "italic",
                   marginBottom: 20,
+                  maxWidth: 720,
                 }}
               >
                 {tagline}
               </p>
             )}
 
-            {/* Scores + Meta */}
             <div
               className="tv-scores-row"
               style={{
@@ -1004,162 +995,57 @@ function TVShowDetailsContent({ params }) {
                 alignItems: "center",
                 gap: 20,
                 flexWrap: "wrap",
-                marginBottom: 28,
+                marginBottom: 24,
               }}
             >
               <ScoreRing score={show.vote_average || 0} />
               {showImdb?.rating && (
                 <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                  <span
-                    style={{
-                      background: "var(--gold)",
-                      color: "#000",
-                      fontSize: 10,
-                      fontWeight: 900,
-                      padding: "2px 6px",
-                      borderRadius: "var(--radius-sm)",
-                    }}
-                  >
-                    IMDb
-                  </span>
-                  <span
-                    style={{
-                      fontSize: "var(--text-base)",
-                      fontWeight: "var(--font-bold)",
-                      color: "var(--gold)",
-                    }}
-                  >
-                    {showImdb.rating}
-                  </span>
-                  {showImdb.votes && (
-                    <span
-                      style={{
-                        fontSize: "var(--text-xs)",
-                        color: "var(--text-tertiary)",
-                      }}
-                    >
-                      ({showImdb.votes})
-                    </span>
-                  )}
+                  <span style={{ background: "var(--gold)", color: "#000", fontSize: 10, fontWeight: 900, padding: "2px 6px", borderRadius: "var(--radius-sm)" }}>IMDb</span>
+                  <span style={{ fontSize: "var(--text-base)", fontWeight: "var(--font-bold)", color: "var(--gold)" }}>{showImdb.rating}</span>
                 </div>
               )}
-              {showImdb?.rottenTomatoes && (
-                <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                  <span
-                    style={{
-                      background: "#fa320a",
-                      color: "#fff",
-                      fontSize: 10,
-                      fontWeight: 900,
-                      padding: "2px 6px",
-                      borderRadius: "var(--radius-sm)",
-                    }}
-                  >
-                    RT
-                  </span>
-                  <span
-                    style={{
-                      fontSize: "var(--text-base)",
-                      fontWeight: "var(--font-bold)",
-                      color: "var(--text-primary)",
-                    }}
-                  >
-                    {showImdb.rottenTomatoes}
-                  </span>
+              {show.first_air_date && (
+                <div style={{ display: "flex", alignItems: "center", gap: 6, color: "rgba(255,255,255,0.75)" }}>
+                  <Calendar size={14} />
+                  <span style={{ fontSize: "var(--text-sm)" }}>{formatDate(show.first_air_date)}</span>
                 </div>
               )}
-              {showImdb?.metacritic && (
-                <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                  <span
-                    style={{
-                      background: "#66cc33",
-                      color: "#000",
-                      fontSize: 10,
-                      fontWeight: 900,
-                      padding: "2px 6px",
-                      borderRadius: "var(--radius-sm)",
-                    }}
-                  >
-                    MC
-                  </span>
-                  <span
-                    style={{
-                      fontSize: "var(--text-base)",
-                      fontWeight: "var(--font-bold)",
-                      color: "var(--text-primary)",
-                    }}
-                  >
-                    {showImdb.metacritic}
-                  </span>
+              {validSeasons.length > 0 && (
+                <div style={{ display: "flex", alignItems: "center", gap: 6, color: "rgba(255,255,255,0.75)" }}>
+                  <Tv size={14} />
+                  <span style={{ fontSize: "var(--text-sm)" }}>{validSeasons.length} Season{validSeasons.length !== 1 ? "s" : ""}</span>
                 </div>
               )}
-              <div
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 16,
-                  flexWrap: "wrap",
-                }}
-              >
-                {show.first_air_date && (
-                  <div
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      gap: 6,
-                      color: "var(--text-secondary)",
-                    }}
-                  >
-                    <Calendar size={14} />
-                    <span style={{ fontSize: "var(--text-sm)" }}>
-                      {formatDate(show.first_air_date)}
-                    </span>
-                  </div>
-                )}
-                {validSeasons.length > 0 && (
-                  <div
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      gap: 6,
-                      color: "var(--text-secondary)",
-                    }}
-                  >
-                    <Tv size={14} />
-                    <span style={{ fontSize: "var(--text-sm)" }}>
-                      {validSeasons.length} Season
-                      {validSeasons.length !== 1 ? "s" : ""}
-                    </span>
-                  </div>
-                )}
-                {show.number_of_episodes && (
-                  <div
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      gap: 6,
-                      color: "var(--text-secondary)",
-                    }}
-                  >
-                    <Film size={14} />
-                    <span style={{ fontSize: "var(--text-sm)" }}>
-                      {show.number_of_episodes} Episodes
-                    </span>
-                  </div>
-                )}
-              </div>
+              {show.number_of_episodes && (
+                <div style={{ display: "flex", alignItems: "center", gap: 6, color: "rgba(255,255,255,0.75)" }}>
+                  <Film size={14} />
+                  <span style={{ fontSize: "var(--text-sm)" }}>{show.number_of_episodes} Episodes</span>
+                </div>
+              )}
             </div>
 
-            {/* Action buttons */}
+            {show.overview && (
+              <p
+                style={{
+                  fontSize: "clamp(var(--text-sm), 2vw, var(--text-base))",
+                  lineHeight: 1.75,
+                  color: "rgba(255,255,255,0.78)",
+                  marginBottom: 28,
+                  maxWidth: 720,
+                  display: "-webkit-box",
+                  WebkitLineClamp: 4,
+                  WebkitBoxOrient: "vertical",
+                  overflow: "hidden",
+                }}
+              >
+                {show.overview}
+              </p>
+            )}
+
             <div
               className="tv-actions-row"
-              style={{
-                display: "flex",
-                gap: 10,
-                alignItems: "center",
-                flexWrap: "wrap",
-                marginBottom: 32,
-              }}
+              style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}
             >
               <motion.button
                 whileHover={{ scale: 1.03 }}
@@ -1168,14 +1054,13 @@ function TVShowDetailsContent({ params }) {
                 disabled={!selSeason || !selEpisode}
                 className="btn btn-primary"
                 style={{
-                  padding: "clamp(10px, 2vw, 14px) clamp(20px, 4vw, 32px)",
+                  padding: "clamp(12px, 2vw, 16px) clamp(22px, 4vw, 34px)",
                   fontSize: "clamp(var(--text-sm), 2.5vw, var(--text-base))",
                   fontWeight: "var(--font-bold)",
                   opacity: !selSeason || !selEpisode ? 0.5 : 1,
                 }}
               >
-                <Play size={18} fill="currentColor" /> Play S{selSeason}E
-                {selEpisode}
+                <Play size={18} fill="currentColor" /> Play S{selSeason}E{selEpisode}
               </motion.button>
               {trailer && (
                 <motion.button
@@ -1183,9 +1068,7 @@ function TVShowDetailsContent({ params }) {
                   whileTap={{ scale: 0.97 }}
                   onClick={() => setShowTrailer(true)}
                   className="btn btn-secondary"
-                  style={{
-                    padding: "clamp(10px, 2vw, 14px) clamp(16px, 3vw, 24px)",
-                  }}
+                  style={{ padding: "clamp(12px, 2vw, 16px) clamp(16px, 3vw, 24px)" }}
                 >
                   <Film size={16} /> Trailer
                 </motion.button>
@@ -1203,328 +1086,236 @@ function TVShowDetailsContent({ params }) {
               />
               <ShareButton title={show.name} href={`/tv/${show.id}`} />
             </div>
+          </div>
+        </div>
+      </div>
 
-            {/* Overview */}
-            {show.overview && (
-              <p
-                style={{
-                  fontSize: "clamp(var(--text-sm), 2.5vw, var(--text-base))",
-                  lineHeight: 1.85,
-                  color: "var(--text-secondary)",
-                  marginBottom: 32,
-                  maxWidth: 720,
-                }}
-              >
-                {show.overview}
-              </p>
-            )}
-
-            {/* Metadata cards */}
-            <div
-              className="tv-meta-grid"
-              style={{
-                display: "grid",
-                gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))",
-                gap: 12,
-                marginBottom: 32,
-              }}
-            >
-              {creators.length > 0 && (
-                <InfoCard
-                  icon={<Film size={18} />}
-                  label="Creator"
-                  value={creators.map((c) => c.name).join(", ")}
-                />
-              )}
-              {show.networks?.length > 0 && (
-                <InfoCard
-                  icon={<Tv size={18} />}
-                  label="Network"
-                  value={show.networks
-                    .slice(0, 2)
-                    .map((n) => n.name)
-                    .join(", ")}
-                />
-              )}
-              {show.original_language && (
-                <InfoCard
-                  icon={<Globe size={18} />}
-                  label="Language"
-                  value={
-                    new Intl.DisplayNames(["en"], { type: "language" }).of(
-                      show.original_language,
-                    ) || show.original_language
-                  }
-                />
-              )}
-              {show.status && (
-                <InfoCard
-                  icon={<Star size={18} />}
-                  label="Status"
-                  value={show.status}
-                />
-              )}
-              {show.last_air_date && (
-                <InfoCard
-                  icon={<Calendar size={18} />}
-                  label="Last Aired"
-                  value={formatDate(show.last_air_date)}
-                />
-              )}
-              {show.in_production && (
-                <InfoCard
-                  icon={<Globe size={18} />}
-                  label="Production"
-                  value="In Production"
-                />
-              )}
-            </div>
-
-            {/* Watch providers */}
-            {watchProviders?.flatrate?.length > 0 && (
-              <div style={{ marginBottom: 32 }}>
-                <p
-                  style={{
-                    fontSize: "var(--text-xs)",
-                    fontWeight: "var(--font-bold)",
-                    color: "var(--text-tertiary)",
-                    textTransform: "uppercase",
-                    letterSpacing: "0.08em",
-                    marginBottom: 10,
-                  }}
-                >
-                  Available On
+      {/* Episodes — directly below hero */}
+      <div
+        style={{
+          maxWidth: 1400,
+          margin: "0 auto",
+          padding: "clamp(24px, 4vw, 48px) var(--container-padding) 0",
+        }}
+      >
+        {validSeasons.length > 0 && (
+          <div className="tv-season-section">
+            <div className="tv-episode-header">
+              <div className="tv-episode-heading">
+                <p className="tv-episode-eyebrow">Episodes</p>
+                <h3 className="tv-episode-title">
+                  {validSeasons.find((s) => s.season_number === selSeason)?.name || `Season ${selSeason}`}
+                </h3>
+                <p className="tv-episode-subtitle">
+                  {episodes.length > 0 ? `${episodes.length} episodes` : "Browse episodes"}
                 </p>
-                <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-                  {watchProviders.flatrate.map((p) => (
-                    <div
-                      key={p.provider_id}
-                      style={{ position: "relative", width: 36, height: 36 }}
-                    >
-                      <Image
-                        src={`${IMG}/w92${p.logo_path}`}
-                        alt={p.provider_name}
-                        title={p.provider_name}
-                        fill
-                        sizes="36px"
-                        style={{
-                          borderRadius: "var(--radius-md)",
-                          objectFit: "cover",
-                          border: "1px solid var(--border)",
-                        }}
-                      />
-                    </div>
-                  ))}
-                </div>
               </div>
-            )}
-
-            {/* External links */}
-            <div
-              className="tv-external-links"
-              style={{
-                display: "flex",
-                gap: 12,
-                flexWrap: "wrap",
-                marginBottom: 40,
-              }}
-            >
-              {externalIds?.imdb_id && (
-                <a
-                  href={`https://www.imdb.com/title/${externalIds.imdb_id}/`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  style={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: 6,
-                    padding: "8px 14px",
-                    background: "rgba(245,197,24,0.08)",
-                    border: "1px solid rgba(245,197,24,0.2)",
-                    borderRadius: "var(--radius-lg)",
-                    color: "var(--gold)",
-                    fontSize: "var(--text-sm)",
-                    fontWeight: "var(--font-medium)",
-                    textDecoration: "none",
-                  }}
-                >
-                  IMDb <ExternalLink size={13} />
-                </a>
-              )}
-              {externalIds?.tvdb_id && (
-                <a
-                  href={`https://www.thetvdb.com/series/${externalIds.tvdb_id}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  style={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: 6,
-                    padding: "8px 14px",
-                    background: "rgba(255,255,255,0.04)",
-                    border: "1px solid var(--border)",
-                    borderRadius: "var(--radius-lg)",
-                    color: "var(--text-secondary)",
-                    fontSize: "var(--text-sm)",
-                    fontWeight: "var(--font-medium)",
-                    textDecoration: "none",
-                  }}
-                >
-                  TVDb <ExternalLink size={13} />
-                </a>
-              )}
-              {show.homepage && (
-                <a
-                  href={show.homepage}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  style={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: 6,
-                    padding: "8px 14px",
-                    background: "rgba(255,255,255,0.04)",
-                    border: "1px solid var(--border)",
-                    borderRadius: "var(--radius-lg)",
-                    color: "var(--text-secondary)",
-                    fontSize: "var(--text-sm)",
-                    fontWeight: "var(--font-medium)",
-                    textDecoration: "none",
-                  }}
-                >
-                  Official Site <ExternalLink size={13} />
-                </a>
-              )}
             </div>
 
-            {/* Season + Episode selector (redesigned) */}
-            {validSeasons.length > 0 && (
-              <div className="tv-season-section">
-                <div className="tv-episode-header">
-                  <div className="tv-episode-heading">
-                    <p className="tv-episode-eyebrow">Episodes</p>
-                    <h3 className="tv-episode-title">
-                      {validSeasons.find((s) => s.season_number === selSeason)?.name || `Season ${selSeason}`}
-                    </h3>
-                    <p className="tv-episode-subtitle">
-                      {episodes.length > 0 ? `${episodes.length} episodes` : "Browse episodes"}
-                    </p>
-                  </div>
-                </div>
-
-                {/* Season selector */}
-                <div className="season-pills-wrap" aria-label="Season selector">
-                  <div className="season-mobile-select-wrap">
-                    <label className="season-mobile-label" htmlFor="tv-season-select">Season</label>
-                    <select
-                      id="tv-season-select"
-                      className="season-mobile-select"
-                      value={selSeason}
-                      onChange={(e) => { setSelSeason(Number(e.target.value)); setSelEpisode(1); }}
-                    >
-                      {validSeasons.map((s) => (
-                        <option key={s.id} value={s.season_number}>
-                          {s.name || `Season ${s.season_number}`}{s.episode_count ? ` (${s.episode_count} eps)` : ""}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div className="season-pills-scroll">
+            {/* Season selector */}
+            <div className="season-dropdown-wrap" ref={seasonMenuRef}>
+              <label className="season-select-label">Season</label>
+              <button
+                type="button"
+                className={`season-dropdown-trigger ${seasonOpen ? "open" : ""}`}
+                aria-haspopup="listbox"
+                aria-expanded={seasonOpen}
+                onClick={() => setSeasonOpen((v) => !v)}
+              >
+                <span className="season-dropdown-value">
+                  {validSeasons.find((s) => s.season_number === selSeason)?.name || `Season ${selSeason}`}
+                </span>
+                <span className="season-dropdown-meta">
+                  {validSeasons.find((s) => s.season_number === selSeason)?.episode_count ? `${validSeasons.find((s) => s.season_number === selSeason).episode_count} episodes` : ""}
+                </span>
+                <ChevronDown size={18} className={`season-dropdown-caret ${seasonOpen ? "open" : ""}`} />
+              </button>
+              <AnimatePresence>
+                {seasonOpen && (
+                  <motion.div
+                    initial={{ opacity: 0, y: -8, scale: 0.98 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: -8, scale: 0.98 }}
+                    transition={{ duration: 0.16 }}
+                    className="season-dropdown-menu"
+                    role="listbox"
+                    aria-label="Select season"
+                  >
                     {validSeasons.map((s) => {
                       const active = selSeason === s.season_number;
                       return (
                         <button
                           key={s.id}
-                          onClick={() => { setSelSeason(s.season_number); setSelEpisode(1); }}
-                          className={`season-pill ${active ? "active" : ""}`}
-                          aria-pressed={active}
+                          type="button"
+                          role="option"
+                          aria-selected={active}
+                          className={`season-dropdown-option ${active ? "active" : ""}`}
+                          onClick={() => { setSelSeason(s.season_number); setSelEpisode(1); setSeasonOpen(false); }}
                         >
-                          {s.name || `Season ${s.season_number}`}
+                          <span className="season-dropdown-option-name">{s.name || `Season ${s.season_number}`}</span>
+                          <span className="season-dropdown-option-meta">{s.episode_count ? `${s.episode_count} eps` : ""}</span>
+                          {active && <Check size={16} className="season-dropdown-option-check" />}
                         </button>
+                      );
+                    })}
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+
+            <div className="tv-episodes-wrap">
+              {loadingSeason ? (
+                <div className="episodes-list-loading">
+                  {Array.from({ length: 3 }).map((_, i) => (
+                    <div key={i} className="skeleton" style={{ height: 140, borderRadius: "var(--radius-xl)" }} />
+                  ))}
+                </div>
+              ) : episodes.length > 0 ? (
+                <div className="ep-cards-wrap">
+                  <p className="ep-rail-label">All Episodes</p>
+                  <div className="ep-cards-grid" role="listbox" aria-label="Episodes">
+                    {episodes.map((ep) => {
+                      const active = selEpisode === ep.episode_number;
+                      const future = ep.air_date ? ep.air_date > TODAY : false;
+                      const watched = !!isEpisodeWatched?.(show?.id, selSeason, ep.episode_number);
+                      const omdb = omdbCache[`S${selSeason}E${ep.episode_number}`];
+                      return (
+                        <div
+                          key={ep.id}
+                          role="option"
+                          aria-selected={active}
+                          tabIndex={0}
+                          className={`ep-card ${active ? "active" : ""} ${future ? "future" : ""} ${watched ? "watched" : ""}`}
+                          onClick={() => {
+                            setSelEpisode(ep.episode_number);
+                            if (!future) {
+                              markEpisodeWatched?.(show?.id, selSeason, ep.episode_number, { name: show?.name, poster_path: show?.poster_path, backdrop_path: show?.backdrop_path });
+                              setShowPlayer(true);
+                            }
+                          }}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter" || e.key === " ") {
+                              e.preventDefault();
+                              setSelEpisode(ep.episode_number);
+                              if (!future) {
+                                markEpisodeWatched?.(show?.id, selSeason, ep.episode_number, { name: show?.name, poster_path: show?.poster_path, backdrop_path: show?.backdrop_path });
+                                setShowPlayer(true);
+                              }
+                            }
+                          }}
+                        >
+                          <div className="ep-card-thumb">
+                            {ep.still_path ? (
+                              <Image src={`${IMG}/w300${ep.still_path}`} alt="" fill sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 20vw" style={{ objectFit: "cover" }} />
+                            ) : (
+                              <div className="ep-card-thumb-fallback"><Play size={22} color="rgba(255,255,255,0.35)" /></div>
+                            )}
+                            <div className="ep-card-thumb-overlay" />
+                            <div className="ep-card-num">EPISODE {ep.episode_number}</div>
+                            {watched && <div className="ep-card-watched-badge"><Check size={12} strokeWidth={3} /> Watched</div>}
+                            <button
+                              type="button"
+                              className={`ep-card-watched-toggle ${watched ? "watched" : ""}`}
+                              aria-label={watched ? `Mark episode ${ep.episode_number} as unwatched` : `Mark episode ${ep.episode_number} as watched`}
+                              title={watched ? "Watched" : "Mark as watched"}
+                              onClick={(e) => { e.stopPropagation(); toggleEpisodeWatched?.(show?.id, selSeason, ep.episode_number, { name: show?.name, poster_path: show?.poster_path, backdrop_path: show?.backdrop_path }); }}
+                            >
+                              <Check size={12} strokeWidth={3} />
+                            </button>
+                            {!future && (
+                              <div className="ep-card-play"><Play size={14} fill="#000" color="#000" strokeWidth={0} style={{ marginLeft: 1 }} /></div>
+                            )}
+                          </div>
+                          <div className="ep-card-body">
+                            <div className="ep-card-meta">
+                              {ep.air_date && <span>{formatDate(ep.air_date)}</span>}
+                              {ep.runtime ? <span>{ep.runtime}m</span> : null}
+                            </div>
+                            <p className="ep-card-title">{ep.name || `Episode ${ep.episode_number}`}</p>
+                            <div className="ep-card-footer">
+                              {ep.vote_average > 0 && <span className="ep-card-rate"><Star size={11} fill="currentColor" /> {ep.vote_average.toFixed(1)}</span>}
+                              {omdb?.rating && <span className="ep-card-rate imdb">IMDb {omdb.rating}</span>}
+                              {future && <span className="ep-card-upcoming">Upcoming</span>}
+                            </div>
+                          </div>
+                        </div>
                       );
                     })}
                   </div>
                 </div>
-
-                <div className="tv-episodes-wrap">
-                  {loadingSeason ? (
-                    <div className="episodes-list-loading">
-                      {Array.from({ length: 3 }).map((_, i) => (
-                        <div key={i} className="skeleton" style={{ height: 140, borderRadius: "var(--radius-xl)" }} />
-                      ))}
-                    </div>
-                  ) : episodes.length > 0 ? (() => {
-                    const selectedEp = episodes.find((e) => e.episode_number === selEpisode) || episodes[0];
-                    const isFutureEp = selectedEp?.air_date ? selectedEp.air_date > TODAY : false;
-                    return (
-                      <div className="ep-redesign">
-                        {/* Featured episode */}
-                        <div className="ep-featured">
-                          <div className="ep-featured-media">
-                            {selectedEp?.still_path ? (
-                              <Image src={`${IMG}/w1280${selectedEp.still_path}`} alt={selectedEp?.name || `Episode ${selectedEp?.episode_number}`} fill sizes="(max-width: 900px) 100vw, 60vw" style={{ objectFit: "cover" }} />
-                            ) : (
-                              <div className="ep-featured-fallback"><Play size={48} color="rgba(255,255,255,0.4)" /></div>
-                            )}
-                            <div className="ep-featured-gradient" />
-                            <div className="ep-featured-badge">E{String(selectedEp?.episode_number || 0).padStart(2, "0")}</div>
-                          </div>
-                          <div className="ep-featured-info">
-                            <p className="ep-featured-kicker">{isFutureEp ? "Upcoming episode" : "Now selected"}</p>
-                            <h4 className="ep-featured-title">{selectedEp?.name || `Episode ${selectedEp?.episode_number}`}</h4>
-                            <div className="ep-featured-meta">
-                              {selectedEp?.air_date && <span>{isFutureEp ? `Airs ${formatAirDateLocal(selectedEp.air_date)}` : formatAirDateLocal(selectedEp.air_date)}</span>}
-                              {selectedEp?.runtime ? <span>{selectedEp.runtime >= 60 ? `${Math.floor(selectedEp.runtime/60)}h ${selectedEp.runtime%60}m` : `${selectedEp.runtime}m`}</span> : null}
-                              {selectedEp?.vote_average > 0 && <span className="ep-featured-rating">★ {selectedEp.vote_average.toFixed(1)}</span>}
-                              {isFutureEp && !selectedEp?.air_date && <span className="ep-featured-upcoming">Release date TBA</span>}
-                            </div>
-                            <p className="ep-featured-overview">{selectedEp?.overview || "No overview available for this episode yet."}</p>
-                            <button
-                              className="btn btn-primary ep-featured-play"
-                              disabled={isFutureEp}
-                              onClick={() => { setSelEpisode(selectedEp.episode_number); setShowPlayer(true); }}
-                            >
-                              <Play size={18} fill="currentColor" /> {isFutureEp ? "Upcoming" : "Play Episode"}
-                            </button>
-                          </div>
-                        </div>
-
-                        {/* Episode grid */}
-                        <div className="ep-grid-wrap">
-                          <p className="ep-rail-label">Episodes</p>
-                          <div className="ep-grid" role="listbox" aria-label="Episodes">
-                            {episodes.map((ep) => {
-                              const active = selEpisode === ep.episode_number;
-                              const future = ep.air_date ? ep.air_date > TODAY : false;
-                              const watched = !!isEpisodeWatched?.(show?.id, selSeason, ep.episode_number);
-                              return (
-                                <button
-                                  key={ep.id}
-                                  role="option"
-                                  aria-selected={active}
-                                  className={`ep-grid-btn ${active ? "active" : ""} ${future ? "future" : ""} ${watched ? "watched" : ""}`}
-                                  onClick={() => setSelEpisode(ep.episode_number)}
-                                  title={`${watched ? "Watched · " : ""}${future ? (ep.air_date ? `Upcoming · Airs ${formatAirDateLocal(ep.air_date)}` : "Upcoming · Release date TBA") : (ep.name || `Episode ${ep.episode_number}`)}`}
-                                >
-                                  {watched && <span className="ep-grid-watched" aria-label="Watched"><Check size={10} strokeWidth={3} /></span>}
-                                  <span className="ep-grid-btn-label">EP{ep.episode_number}</span>
-                                </button>
-                              );
-                            })}
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })() : (
-                    <div className="episodes-empty">
-                      <Tv size={32} style={{ marginBottom: 12, opacity: 0.3 }} />
-                      <p style={{ fontSize: "var(--text-sm)", fontWeight: "var(--font-medium)" }}>No episodes available</p>
-                    </div>
-                  )}
+              ) : (
+                <div className="episodes-empty">
+                  <Tv size={32} style={{ marginBottom: 12, opacity: 0.3 }} />
+                  <p style={{ fontSize: "var(--text-sm)", fontWeight: "var(--font-medium)" }}>No episodes available</p>
                 </div>
-              </div>
-            )}
+              )}
+            </div>
           </div>
+        )}
+      </div>
+
+      {/* Details */}
+      <div
+        style={{
+          maxWidth: 1400,
+          margin: "0 auto",
+          padding: "40px var(--container-padding) 0",
+        }}
+      >
+        <div
+          className="tv-meta-grid"
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))",
+            gap: 12,
+            marginBottom: 32,
+          }}
+        >
+          {creators.length > 0 && (
+            <InfoCard icon={<Film size={18} />} label="Creator" value={creators.map((c) => c.name).join(", ")} />
+          )}
+          {show.networks?.length > 0 && (
+            <InfoCard icon={<Tv size={18} />} label="Network" value={show.networks.slice(0, 2).map((n) => n.name).join(", ")} />
+          )}
+          {show.original_language && (
+            <InfoCard icon={<Globe size={18} />} label="Language" value={new Intl.DisplayNames(["en"], { type: "language" }).of(show.original_language) || show.original_language} />
+          )}
+          {show.status && <InfoCard icon={<Star size={18} />} label="Status" value={show.status} />}
+          {show.last_air_date && <InfoCard icon={<Calendar size={18} />} label="Last Aired" value={formatDate(show.last_air_date)} />}
+          {show.in_production && <InfoCard icon={<Globe size={18} />} label="Production" value="In Production" />}
+        </div>
+
+        {watchProviders?.flatrate?.length > 0 && (
+          <div style={{ marginBottom: 32 }}>
+            <p style={{ fontSize: "var(--text-xs)", fontWeight: "var(--font-bold)", color: "var(--text-tertiary)", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 10 }}>
+              Available On
+            </p>
+            <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+              {watchProviders.flatrate.map((p) => (
+                <div key={p.provider_id} style={{ position: "relative", width: 36, height: 36 }}>
+                  <Image src={`${IMG}/w92${p.logo_path}`} alt={p.provider_name} title={p.provider_name} fill sizes="36px" style={{ borderRadius: "var(--radius-md)", objectFit: "cover", border: "1px solid var(--border)" }} />
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        <div className="tv-external-links" style={{ display: "flex", gap: 12, flexWrap: "wrap", marginBottom: 40 }}>
+          {externalIds?.imdb_id && (
+            <a href={`https://www.imdb.com/title/${externalIds.imdb_id}/`} target="_blank" rel="noopener noreferrer" style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "8px 14px", background: "rgba(245,197,24,0.08)", border: "1px solid rgba(245,197,24,0.2)", borderRadius: "var(--radius-lg)", color: "var(--gold)", fontSize: "var(--text-sm)", fontWeight: "var(--font-medium)", textDecoration: "none" }}>
+              IMDb <ExternalLink size={13} />
+            </a>
+          )}
+          {externalIds?.tvdb_id && (
+            <a href={`https://www.thetvdb.com/series/${externalIds.tvdb_id}`} target="_blank" rel="noopener noreferrer" style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "8px 14px", background: "rgba(255,255,255,0.04)", border: "1px solid var(--border)", borderRadius: "var(--radius-lg)", color: "var(--text-secondary)", fontSize: "var(--text-sm)", fontWeight: "var(--font-medium)", textDecoration: "none" }}>
+              TVDb <ExternalLink size={13} />
+            </a>
+          )}
+          {show.homepage && (
+            <a href={show.homepage} target="_blank" rel="noopener noreferrer" style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "8px 14px", background: "rgba(255,255,255,0.04)", border: "1px solid var(--border)", borderRadius: "var(--radius-lg)", color: "var(--text-secondary)", fontSize: "var(--text-sm)", fontWeight: "var(--font-medium)", textDecoration: "none" }}>
+              Official Site <ExternalLink size={13} />
+            </a>
+          )}
         </div>
 
         {/* Cast */}
@@ -1650,38 +1441,38 @@ function TVShowDetailsContent({ params }) {
         .episodes-list-loading { display: grid; grid-template-columns: 1fr; gap: 12px; }
         .episodes-empty { text-align: center; padding: 48px 20px; color: var(--text-tertiary); }
         /* Redesigned season pills */
-        .season-pills-wrap { margin-bottom: 20px; }
-        .season-mobile-select-wrap { display: none; }
-        .season-mobile-label { font-size: 11px; font-weight: 700; color: var(--text-tertiary); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 8px; display: block; }
-        .season-mobile-select {
-          width: 100%; appearance: none; padding: 12px 42px 12px 14px;
-          border-radius: 12px; border: 1px solid rgba(255,255,255,0.12);
+        .season-dropdown-wrap { margin-bottom: 24px; max-width: 360px; position: relative; }
+        .season-select-label { display: block; font-size: 11px; font-weight: 700; color: var(--text-tertiary); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 8px; }
+        .season-dropdown-trigger {
+          width: 100%; display: flex; align-items: center; gap: 10px; padding: 12px 14px;
+          border-radius: 12px; border: 1px solid rgba(255,255,255,0.14);
           background: rgba(255,255,255,0.05); color: var(--text-primary);
-          font-size: 14px; font-weight: 600;
-          background-image: linear-gradient(45deg, transparent 50%, rgba(255,255,255,0.7) 50%), linear-gradient(135deg, rgba(255,255,255,0.7) 50%, transparent 50%);
-          background-position: calc(100% - 18px) calc(50% - 2px), calc(100% - 12px) calc(50% - 2px);
-          background-size: 6px 6px, 6px 6px; background-repeat: no-repeat;
+          font-size: 14px; font-weight: 600; cursor: pointer; text-align: left;
+          transition: border-color .2s ease, background .2s ease, box-shadow .2s ease;
         }
-        .season-mobile-select:focus { outline: 2px solid rgba(229,9,20,0.45); outline-offset: 2px; }
-        .season-pills-scroll { display: flex; gap: 10px; overflow-x: auto; padding: 4px 0 10px; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,0.28) transparent; -webkit-overflow-scrolling: touch; }
-        .season-pills-scroll::-webkit-scrollbar { height: 6px; }
-        .season-pills-scroll::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.28); border-radius: 3px; }
-        .season-pills-scroll::-webkit-scrollbar-track { background: transparent; }
-        .season-pill {
-          padding: 10px 20px;
-          border-radius: 999px;
-          font-size: 0.9rem;
-          font-weight: 600;
-          color: var(--text-secondary);
-          background: rgba(255,255,255,0.04);
-          border: 1px solid rgba(255,255,255,0.1);
-          cursor: pointer;
-          white-space: nowrap;
-          transition: all 0.2s ease;
-          flex-shrink: 0;
+        .season-dropdown-trigger:hover { border-color: rgba(255,255,255,0.24); background: rgba(255,255,255,0.08); }
+        .season-dropdown-trigger.open, .season-dropdown-trigger:focus-visible { border-color: rgba(229,9,20,0.5); box-shadow: 0 0 0 3px rgba(229,9,20,0.12); outline: none; }
+        .season-dropdown-value { flex: 1; min-width: 0; }
+        .season-dropdown-meta { font-size: 12px; color: var(--text-tertiary); font-weight: 500; white-space: nowrap; }
+        .season-dropdown-caret { color: var(--text-tertiary); transition: transform .2s ease; flex-shrink: 0; }
+        .season-dropdown-caret.open { transform: rotate(180deg); color: var(--text-primary); }
+        .season-dropdown-menu {
+          position: absolute; top: calc(100% + 8px); left: 0; right: 0; z-index: 30;
+          background: rgba(24,24,24,0.96); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+          border: 1px solid rgba(255,255,255,0.1); border-radius: 14px; padding: 6px;
+          box-shadow: 0 16px 40px rgba(0,0,0,0.45); max-height: 320px; overflow-y: auto;
         }
-        .season-pill:hover { color: var(--text-primary); background: rgba(255,255,255,0.08); border-color: rgba(255,255,255,0.2); }
-        .season-pill.active { background: #e50914; border-color: #e50914; color: #fff; }
+        .season-dropdown-option {
+          width: 100%; display: flex; align-items: center; gap: 10px; padding: 11px 12px;
+          border-radius: 10px; border: none; background: transparent; color: var(--text-secondary);
+          font-size: 14px; font-weight: 500; cursor: pointer; text-align: left; transition: all .15s ease;
+        }
+        .season-dropdown-option:hover { background: rgba(255,255,255,0.06); color: var(--text-primary); }
+        .season-dropdown-option.active { background: rgba(229,9,20,0.14); color: #fff; }
+        .season-dropdown-option-name { flex: 1; min-width: 0; }
+        .season-dropdown-option-meta { font-size: 12px; color: var(--text-tertiary); }
+        .season-dropdown-option.active .season-dropdown-option-meta { color: rgba(255,255,255,0.72); }
+        .season-dropdown-option-check { color: #e50914; flex-shrink: 0; }
         /* Redesigned episode layout */
         .ep-redesign { display: flex; flex-direction: column; gap: 28px; }
         .ep-featured { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 24px; background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.08); border-radius: 16px; overflow: hidden; }
@@ -1733,6 +1524,34 @@ function TVShowDetailsContent({ params }) {
         .ep-grid-btn.active .ep-grid-watched { background: #fff; color: #16a34a; }
         .ep-grid-btn.future .ep-grid-watched { top: 5px; left: 5px; }
         .ep-grid-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+        /* Episode cards grid */
+        .ep-cards-wrap { background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.08); border-radius: 16px; padding: 20px; }
+        .ep-cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; }
+        .ep-card { appearance: none; width: 100%; text-align: left; padding: 0; border: 1px solid rgba(255,255,255,0.08); background: rgba(255,255,255,0.03); border-radius: 14px; overflow: hidden; cursor: pointer; transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease; color: inherit; }
+        .ep-card:hover { transform: translateY(-3px); border-color: rgba(255,255,255,0.2); box-shadow: 0 12px 28px rgba(0,0,0,0.35); }
+        .ep-card.active { border-color: rgba(229,9,20,0.75); box-shadow: 0 0 0 1px rgba(229,9,20,0.45), 0 12px 28px rgba(229,9,20,0.12); }
+        .ep-card.future { opacity: 0.88; }
+        .ep-card.watched { border-color: rgba(34,197,94,0.55); box-shadow: 0 0 0 1px rgba(34,197,94,0.25), 0 10px 28px rgba(34,197,94,0.08); }
+        .ep-card.watched .ep-card-thumb::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, rgba(34,197,94,0.18), rgba(0,0,0,0) 45%); pointer-events: none; }
+        .ep-card-thumb { position: relative; aspect-ratio: 16/9; background: var(--bg-tertiary); overflow: hidden; }
+        .ep-card-thumb-fallback { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; }
+        .ep-card-thumb-overlay { position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,0.55) 0%, transparent 55%); pointer-events: none; }
+        .ep-card-num { position: absolute; left: 10px; bottom: 10px; font-size: 10px; font-weight: 800; letter-spacing: 0.08em; color: #fff; text-shadow: 0 1px 4px rgba(0,0,0,0.6); }
+        .ep-card-watched-toggle { position: absolute; top: 8px; right: 8px; width: 28px; height: 28px; border-radius: 50%; border: 1px solid rgba(46,204,113,0.55); background: rgba(0,0,0,0.5); color: rgba(46,204,113,0.95); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; z-index: 2; transition: all .2s ease; padding: 0; box-shadow: 0 2px 8px rgba(0,0,0,0.35); }
+        .ep-card-watched-toggle:hover { background: rgba(46,204,113,0.18); border-color: rgba(46,204,113,0.9); transform: scale(1.05); }
+        .ep-card-watched-toggle.watched { background: #22c55e; border-color: #22c55e; color: #052e16; box-shadow: 0 4px 14px rgba(34,197,94,0.45); }
+        .ep-card-watched-toggle.watched:hover { filter: brightness(1.06); transform: scale(1.05); }
+        .ep-card-watched-badge { position: absolute; left: 10px; top: 10px; display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; border-radius: 999px; background: rgba(34,197,94,0.95); color: #052e16; font-size: 10px; font-weight: 800; letter-spacing: 0.03em; text-transform: uppercase; z-index: 2; box-shadow: 0 2px 10px rgba(34,197,94,0.35); }
+        .ep-card-play { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); width: 36px; height: 36px; border-radius: 50%; background: rgba(255,255,255,0.92); display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 16px rgba(0,0,0,0.35); }
+        .ep-card-body { padding: 12px; }
+        .ep-card-meta { display: flex; gap: 10px; font-size: 11px; color: var(--text-tertiary); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.04em; }
+        .ep-card-title { font-size: 0.92rem; font-weight: 600; color: var(--text-primary); line-height: 1.35; margin: 0 0 10px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 2.5em; }
+        .ep-card-footer { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 11px; color: var(--text-tertiary); }
+        .ep-card-rate { display: inline-flex; align-items: center; gap: 4px; color: var(--gold); font-weight: 600; }
+        .ep-card-rate.imdb { color: #f5c518; }
+        .ep-card-upcoming { color: var(--accent); font-weight: 600; }
+        .tv-hero { position: relative; }
+        .tv-hero-title { overflow-wrap: break-word; }
         @media (max-width: 768px) {
           .tv-detail-grid {
             grid-template-columns: 1fr;
@@ -1756,8 +1575,6 @@ function TVShowDetailsContent({ params }) {
           .tv-external-links { margin-bottom: 28px; }
           .tv-external-links a { padding: 8px 12px; font-size: var(--text-sm); }
           .tv-episode-header { margin-bottom: 14px; align-items: stretch; }
-          .season-mobile-select-wrap { display: block; margin-bottom: 12px; }
-          .season-pills-scroll { display: none; }
           .ep-redesign { gap: 20px; }
           .ep-featured { grid-template-columns: 1fr; border-radius: 14px; }
           .ep-featured-media { min-height: 180px; aspect-ratio: 16/9; }
@@ -1771,6 +1588,10 @@ function TVShowDetailsContent({ params }) {
           .ep-grid-wrap { padding: 14px; border-radius: 14px; }
           .ep-grid { grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 8px; }
           .ep-grid-btn { padding: 10px 8px; font-size: 0.8rem; border-radius: 8px; }
+          .ep-cards-wrap { padding: 14px; border-radius: 14px; }
+          .ep-cards-grid { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; }
+          .ep-card-body { padding: 10px; }
+          .ep-card-title { font-size: 0.88rem; min-height: 0; }
         }
         @media (max-width: 480px) {
           .tv-poster-wrapper { max-width: 140px; }
@@ -1787,6 +1608,11 @@ function TVShowDetailsContent({ params }) {
           .ep-grid-btn { padding: 10px 6px; font-size: 0.78rem; }
           .ep-grid-watched { width: 12px; height: 12px; top: 3px; left: 3px; }
           .ep-grid-watched svg { width: 8px; height: 8px; }
+          .ep-cards-wrap { padding: 12px; }
+          .ep-cards-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+          .ep-card-meta { gap: 6px; font-size: 10px; }
+          .ep-card-title { font-size: 0.82rem; margin-bottom: 8px; }
+          .ep-card-footer { gap: 6px; font-size: 10px; }
         }
       `}</style>
     </div>
