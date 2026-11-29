@@ -6,6 +6,7 @@ import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { Play, Info, Volume2, VolumeX } from "lucide-react";
 import MediaCard from "@/components/MediaCard";
 import ContinueWatchingSection from "@/components/ContinueWatchingSection";
+import ContinueBrowsingSection from "@/components/ContinueBrowsingSection";
 import PillNav from "@/components/PillNav";
 import { SkeletonCard, SkeletonHero } from "@/components/Skeleton";
 import {
@@ -263,6 +264,7 @@ export default function HomePage() {
         <div className="nf-home-view">
           <div className="nf-home-cw">
             <ContinueWatchingSection />
+            <ContinueBrowsingSection />
           </div>
           <div className="nf-home-blank" aria-hidden="true">
             <div className="nf-home-blank-glow" />

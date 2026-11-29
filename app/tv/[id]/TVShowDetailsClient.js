@@ -593,27 +593,7 @@ function TVShowDetailsContent({ params }) {
     };
   }, [seasonOpen]);
 
-  useEffect(() => {
-    if (!show || selSeason == null || selEpisode == null) return;
-    let existing = null;
-    try {
-      const cw = JSON.parse(localStorage.getItem("continueWatching") || "[]");
-      existing = cw.find((i) => String(i.id) === String(show.id) && i.type === "tv");
-    } catch {}
-    const sameEp = existing?.season === selSeason && existing?.episode === selEpisode;
-    const ep = seasonData?.episodes?.find((e) => e.episode_number === selEpisode);
-    addToContinueWatching({
-      id: show.id,
-      type: "tv",
-      name: show.name,
-      poster_path: show.poster_path,
-      backdrop_path: show.backdrop_path,
-      season: selSeason,
-      episode: selEpisode,
-      runtime: ep?.runtime || show.episode_run_time?.[0] || 45,
-      progress: sameEp ? (existing?.progress || 0) : 0,
-    });
-  }, [show, selSeason, selEpisode, seasonData, addToContinueWatching]);
+
 
   // `omdbCacheRef` mirrors omdbCache so this effect doesn't re-run (and re-fire
 // every in-flight request) on each cache write. Fetch in parallel and commit

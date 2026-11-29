@@ -16,7 +16,7 @@ A modern, free movie and TV show streaming aggregator built with Next.js. Stream
 - 🎨 **Premium UI** - Cinematic dark UI with liquid-glass surfaces, smooth motion, and glass-styled buttons
 - 💊 **Floating Navbar** - Glass pill header with animated glide pill navigation; desktop nav links to Movies/TV pages directly
 - 📱 **Mobile Navigation** - Fixed bottom glass tab bar (Home/Movies/TV/Watchlist/Search) with active pill indicator
-- 🏠 **Netflix-style Home** - Full-bleed hero, Home/Movies/TV filter pills, continuous infinite scroll for Movies/TV, and Continue Watching in Home view
+- 🏠 **Netflix-style Home** - Full-bleed hero, Home/Movies/TV filter pills, continuous infinite scroll for Movies/TV, and Continue Watching / Continue Browsing in Home view
 - 🏷️ **Hover-reveal cards** - Poster-first movie/TV cards that reveal details (title, rating, year, type) on hover
 - 🗂️ **Rich Browse Pages** - Movies/TV catalog with genre rail, sort, slide-in glass filter drawer, Infinite/Pages toggle
 - 🌍 **Auto region (OTT filter)** - “Streaming now (OTT)” uses **auto-detected region** (via server geo headers) with TMDb watch-provider filters
@@ -24,7 +24,8 @@ A modern, free movie and TV show streaming aggregator built with Next.js. Stream
 - 🎯 **Advanced Filters** - Genre, rating, year presets/slider, exact date range, and streaming availability toggle
 - 🚀 **Coming Soon** - Dedicated pages for upcoming movies and airing TV shows
 - ♾️ **Infinite Scroll** - Seamlessly load more content as you browse
-- 🎞️ **Continue Watching** - Landscape resume cards with progress, remaining time, and remove action to pick up right where you left off
+- 🎞️ **Continue Watching** - Landscape resume cards with progress, remaining time, and remove action; added only after you actually play a title
+- 🧭 **Continue Browsing** - Scrollable row of recently visited titles you haven’t played yet, separate from Continue Watching
 - 📺 **TV experience (redesigned)** - Full-screen hero with title/metadata overlay, custom season dropdown, thumbnail episode cards directly below the hero, click-to-play episodes, watched toggle with auto-mark-on-play, and clear watched/upcoming indicators
 - 🖼️ **Image Handling** - Next.js `Image` with unoptimized delivery for TMDB assets to avoid Vercel image-transformation quota issues
 - ♿️ **Accessibility** - Focus states, skip-to-content, reduced-motion support (including hero trailer behavior), and ARIA improvements
@@ -204,10 +205,17 @@ Flixet/
 
 ### Continue Watching
 
+- **Play-based Tracking**: Titles are added to Continue Watching only after actual playback starts/progress is recorded
 - **Episode Tracking**: Remembers the last season and episode for TV shows
 - **Deep Linking**: Clicking a continue watching item takes you directly to the right episode
 - **Real Progress**: Viewing time is measured while the player is open and stored as watch progress (capped at 99%)
 - **Resume Cards**: Landscape continue-watching cards show artwork, episode/progress context, remaining time, and a remove action
+
+### Continue Browsing
+
+- **Visited Titles**: Shows recently viewed titles you opened but haven’t played yet
+- **Separate from Continue Watching**: Items move out of Continue Browsing once they appear in Continue Watching
+- **Scrollable Row**: Displayed as a horizontal scroll row on the home screen
 
 ### Search Functionality
 
