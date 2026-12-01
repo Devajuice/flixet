@@ -479,7 +479,7 @@ export default function MovieDetails({ params }) {
           minHeight: "100svh",
           overflow: "hidden",
           display: "flex",
-          alignItems: "flex-end",
+          alignItems: "center",
         }}
       >
         {(backdrop || poster) && (
@@ -506,77 +506,60 @@ export default function MovieDetails({ params }) {
             width: "100%",
             maxWidth: 1400,
             margin: "0 auto",
-            padding: "calc(var(--header-height) + 24px) var(--container-padding) clamp(32px, 6vw, 72px)",
+            padding: "calc(var(--header-height) + 32px) var(--container-padding) clamp(32px, 6vw, 64px)",
           }}
         >
-          <div style={{ maxWidth: 920 }}>
-            {movie.genres?.length > 0 && (
-              <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 14, alignItems: "center" }}>
-                {movie.genres.slice(0, 4).map((g) => (
-                  <span key={g.id} className="genre-pill">{g.name}</span>
-                ))}
-              </div>
-            )}
-
-            <h1
-              style={{
-                fontSize: "clamp(40px, 7vw, 88px)",
-                lineHeight: 0.95,
-                fontWeight: "var(--font-extrabold)",
-                letterSpacing: "-0.04em",
-                color: "var(--text-primary)",
-                margin: "0 0 16px",
-                textWrap: "balance",
-              }}
-            >
-              {movie.title}
-            </h1>
-
-            {tagline && (
-              <p style={{ fontSize: "clamp(var(--text-sm), 2vw, var(--text-lg))", color: "rgba(255,255,255,0.72)", fontStyle: "italic", marginBottom: 20, maxWidth: 720 }}>
-                {tagline}
-              </p>
-            )}
-
-            <div style={{ display: "flex", alignItems: "center", gap: 20, flexWrap: "wrap", marginBottom: 24 }}>
-              <ScoreRing score={movie.vote_average || 0} />
-              {imdbRating?.rating && (
-                <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                  <span style={{ background: "var(--gold)", color: "#000", fontSize: 10, fontWeight: 900, padding: "2px 6px", borderRadius: "var(--radius-sm)" }}>IMDb</span>
-                  <span style={{ fontSize: "var(--text-base)", fontWeight: "var(--font-bold)", color: "var(--gold)" }}>{imdbRating.rating}</span>
-                </div>
-              )}
-              {movie.release_date && (
-                <div style={{ display: "flex", alignItems: "center", gap: 6, color: "rgba(255,255,255,0.75)" }}>
-                  <Calendar size={14} />
-                  <span style={{ fontSize: "var(--text-sm)" }}>{formatDate(movie.release_date)}</span>
-                </div>
-              )}
-              {movie.runtime && (
-                <div style={{ display: "flex", alignItems: "center", gap: 6, color: "rgba(255,255,255,0.75)" }}>
-                  <Clock size={14} />
-                  <span style={{ fontSize: "var(--text-sm)" }}>{formatRuntime(movie.runtime)}</span>
-                </div>
+          <div className="movie-hero-layout">
+            <div className="movie-hero-poster">
+              {poster ? (
+                <Image src={poster} alt={`${movie.title} poster`} fill priority sizes="(max-width: 768px) 220px, 320px" style={{ objectFit: "cover" }} />
+              ) : (
+                <div className="movie-hero-poster-fallback">No Image</div>
               )}
             </div>
 
-            {movie.overview && (
-              <p style={{ fontSize: "clamp(var(--text-sm), 2vw, var(--text-base))", lineHeight: 1.75, color: "rgba(255,255,255,0.78)", marginBottom: 28, maxWidth: 720, display: "-webkit-box", WebkitLineClamp: 4, WebkitBoxOrient: "vertical", overflow: "hidden" }}>
-                {movie.overview}
-              </p>
-            )}
-
-            <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
-              <motion.button whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }} onClick={() => setShowPlayer(true)} className="btn btn-primary" style={{ padding: "clamp(12px, 2vw, 16px) clamp(22px, 4vw, 34px)", fontSize: "clamp(var(--text-sm), 2.5vw, var(--text-base))", fontWeight: "var(--font-bold)" }}>
-                <Play size={18} fill="currentColor" /> Watch Now
-              </motion.button>
-              {trailer && (
-                <motion.button whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }} onClick={() => setShowTrailer(true)} className="btn btn-secondary" style={{ padding: "clamp(12px, 2vw, 16px) clamp(16px, 3vw, 24px)" }}>
-                  <Film size={16} /> Trailer
-                </motion.button>
+            <div className="movie-hero-glass">
+              {movie.genres?.length > 0 && (
+                <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 14, alignItems: "center" }}>
+                  {movie.genres.slice(0, 4).map((g) => (
+                    <span key={g.id} className="genre-pill">{g.name}</span>
+                  ))}
+                </div>
               )}
-              <WatchlistButton item={{ id: movie.id, type: "movie", title: movie.title, poster_path: movie.poster_path, vote_average: movie.vote_average, release_date: movie.release_date }} variant="large" />
-              <ShareButton title={movie.title} href={`/movie/${movie.id}`} />
+
+              <h1 className="movie-hero-title">{movie.title}</h1>
+              {tagline && <p className="movie-hero-tagline">{tagline}</p>}
+
+              <div className="movie-hero-meta">
+                <ScoreRing score={movie.vote_average || 0} />
+                {imdbRating?.rating && (
+                  <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                    <span style={{ background: "var(--gold)", color: "#000", fontSize: 10, fontWeight: 900, padding: "2px 6px", borderRadius: "var(--radius-sm)" }}>IMDb</span>
+                    <span style={{ fontSize: "var(--text-base)", fontWeight: "var(--font-bold)", color: "var(--gold)" }}>{imdbRating.rating}</span>
+                  </div>
+                )}
+                {movie.release_date && (
+                  <div className="movie-hero-meta-item"><Calendar size={14} /><span>{formatDate(movie.release_date)}</span></div>
+                )}
+                {movie.runtime && (
+                  <div className="movie-hero-meta-item"><Clock size={14} /><span>{formatRuntime(movie.runtime)}</span></div>
+                )}
+              </div>
+
+              {movie.overview && <p className="movie-hero-overview">{movie.overview}</p>}
+
+              <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+                <motion.button whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }} onClick={() => setShowPlayer(true)} className="btn btn-primary" style={{ padding: "12px 24px", fontSize: "var(--text-base)", fontWeight: "var(--font-bold)" }}>
+                  <Play size={18} fill="currentColor" /> Watch Now
+                </motion.button>
+                {trailer && (
+                  <motion.button whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }} onClick={() => setShowTrailer(true)} className="btn btn-secondary" style={{ padding: "12px 20px" }}>
+                    <Film size={16} /> Trailer
+                  </motion.button>
+                )}
+                <WatchlistButton item={{ id: movie.id, type: "movie", title: movie.title, poster_path: movie.poster_path, vote_average: movie.vote_average, release_date: movie.release_date }} variant="large" />
+                <ShareButton title={movie.title} href={`/movie/${movie.id}`} />
+              </div>
             </div>
           </div>
         </div>
@@ -584,39 +567,52 @@ export default function MovieDetails({ params }) {
 
       {/* Details */}
       <div style={{ maxWidth: 1400, margin: "0 auto", padding: "40px var(--container-padding) 0" }}>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))", gap: 12, marginBottom: 32 }}>
-          {directors.length > 0 && <InfoCard icon={<Film size={18} />} label="Director" value={directors.map((d) => d.name).join(", ")} />}
-          {writers.length > 0 && <InfoCard icon={<Globe size={18} />} label="Writer" value={writers.map((w) => w.name).join(", ")} />}
-          {movie.original_language && <InfoCard icon={<Globe size={18} />} label="Language" value={new Intl.DisplayNames(["en"], { type: "language" }).of(movie.original_language) || movie.original_language} />}
-          {movie.budget > 0 && <InfoCard icon={<Heart size={18} />} label="Budget" value={`$${(movie.budget / 1000000).toFixed(1)}M`} />}
-          {movie.revenue > 0 && <InfoCard icon={<Star size={18} />} label="Revenue" value={`$${(movie.revenue / 1000000).toFixed(1)}M`} />}
-          {movie.production_companies?.length > 0 && <InfoCard icon={<Film size={18} />} label="Studio" value={movie.production_companies.slice(0, 2).map((c) => c.name).join(", ")} />}
-        </div>
+        <div className="movie-details-layout">
+          <div className="movie-details-poster">
+            {poster ? (
+              <Image src={poster} alt={`${movie.title} poster`} fill sizes="(max-width: 768px) 220px, 320px" style={{ objectFit: "cover" }} />
+            ) : (
+              <div className="movie-details-poster-fallback">No Image</div>
+            )}
+          </div>
 
-        {watchProviders?.flatrate?.length > 0 && (
-          <div style={{ marginBottom: 32 }}>
-            <p style={{ fontSize: "var(--text-xs)", fontWeight: "var(--font-bold)", color: "var(--text-tertiary)", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 10 }}>Available On</p>
-            <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-              {watchProviders.flatrate.map((p) => (
-                <div key={p.provider_id} style={{ position: "relative", width: 36, height: 36 }}>
-                  <Image src={`${IMG}/w92${p.logo_path}`} alt={p.provider_name} title={p.provider_name} fill sizes="36px" style={{ borderRadius: "var(--radius-md)", objectFit: "cover", border: "1px solid var(--border)" }} />
+          <div className="movie-details-glass">
+            <p className="movie-details-eyebrow">Details</p>
+            <div className="movie-meta-grid">
+              {directors.length > 0 && <InfoCard icon={<Film size={18} />} label="Director" value={directors.map((d) => d.name).join(", ")} />}
+              {writers.length > 0 && <InfoCard icon={<Globe size={18} />} label="Writer" value={writers.map((w) => w.name).join(", ")} />}
+              {movie.original_language && <InfoCard icon={<Globe size={18} />} label="Language" value={new Intl.DisplayNames(["en"], { type: "language" }).of(movie.original_language) || movie.original_language} />}
+              {movie.budget > 0 && <InfoCard icon={<Heart size={18} />} label="Budget" value={`$${(movie.budget / 1000000).toFixed(1)}M`} />}
+              {movie.revenue > 0 && <InfoCard icon={<Star size={18} />} label="Revenue" value={`$${(movie.revenue / 1000000).toFixed(1)}M`} />}
+              {movie.production_companies?.length > 0 && <InfoCard icon={<Film size={18} />} label="Studio" value={movie.production_companies.slice(0, 2).map((c) => c.name).join(", ")} />}
+            </div>
+
+            {watchProviders?.flatrate?.length > 0 && (
+              <div style={{ marginTop: 24 }}>
+                <p style={{ fontSize: "var(--text-xs)", fontWeight: "var(--font-bold)", color: "var(--text-tertiary)", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 10 }}>Available On</p>
+                <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+                  {watchProviders.flatrate.map((p) => (
+                    <div key={p.provider_id} style={{ position: "relative", width: 36, height: 36 }}>
+                      <Image src={`${IMG}/w92${p.logo_path}`} alt={p.provider_name} title={p.provider_name} fill sizes="36px" style={{ borderRadius: "var(--radius-md)", objectFit: "cover", border: "1px solid var(--border)" }} />
+                    </div>
+                  ))}
                 </div>
-              ))}
+              </div>
+            )}
+
+            <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginTop: 24 }}>
+              {movie.imdb_id && (
+                <a href={`https://www.imdb.com/title/${movie.imdb_id}/`} target="_blank" rel="noopener noreferrer" style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "8px 14px", background: "rgba(245,197,24,0.08)", border: "1px solid rgba(245,197,24,0.2)", borderRadius: "var(--radius-lg)", color: "var(--gold)", fontSize: "var(--text-sm)", fontWeight: "var(--font-medium)", textDecoration: "none" }}>
+                  IMDb <ExternalLink size={13} />
+                </a>
+              )}
+              {movie.homepage && (
+                <a href={movie.homepage} target="_blank" rel="noopener noreferrer" style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "8px 14px", background: "rgba(255,255,255,0.04)", border: "1px solid var(--border)", borderRadius: "var(--radius-lg)", color: "var(--text-secondary)", fontSize: "var(--text-sm)", fontWeight: "var(--font-medium)", textDecoration: "none" }}>
+                  Official Site <ExternalLink size={13} />
+                </a>
+              )}
             </div>
           </div>
-        )}
-
-        <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginBottom: 40 }}>
-          {movie.imdb_id && (
-            <a href={`https://www.imdb.com/title/${movie.imdb_id}/`} target="_blank" rel="noopener noreferrer" style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "8px 14px", background: "rgba(245,197,24,0.08)", border: "1px solid rgba(245,197,24,0.2)", borderRadius: "var(--radius-lg)", color: "var(--gold)", fontSize: "var(--text-sm)", fontWeight: "var(--font-medium)", textDecoration: "none" }}>
-              IMDb <ExternalLink size={13} />
-            </a>
-          )}
-          {movie.homepage && (
-            <a href={movie.homepage} target="_blank" rel="noopener noreferrer" style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "8px 14px", background: "rgba(255,255,255,0.04)", border: "1px solid var(--border)", borderRadius: "var(--radius-lg)", color: "var(--text-secondary)", fontSize: "var(--text-sm)", fontWeight: "var(--font-medium)", textDecoration: "none" }}>
-              Official Site <ExternalLink size={13} />
-            </a>
-          )}
         </div>
 
         {/* Cast */}
@@ -646,6 +642,115 @@ export default function MovieDetails({ params }) {
       </div>
 
       <style jsx global>{`
+        .movie-hero-layout {
+          display: grid;
+          grid-template-columns: minmax(220px, 300px) minmax(0, 1fr);
+          gap: clamp(20px, 4vw, 44px);
+          align-items: center;
+        }
+        .movie-hero-poster {
+          position: relative;
+          width: 100%;
+          aspect-ratio: 2 / 3;
+          border-radius: 20px;
+          overflow: hidden;
+          box-shadow: 0 24px 60px rgba(0,0,0,0.55), 0 0 0 1px rgba(255,255,255,0.08);
+          background: rgba(255,255,255,0.04);
+        }
+        .movie-hero-poster-fallback {
+          width: 100%; height: 100%; display: flex; align-items: center; justify-content: center;
+          color: var(--text-muted); font-size: var(--text-sm);
+        }
+        .movie-hero-glass {
+          background: linear-gradient(135deg, rgba(20,20,20,0.52), rgba(20,20,20,0.28));
+          border: 1px solid rgba(255,255,255,0.12);
+          box-shadow: 0 20px 60px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.08);
+          backdrop-filter: blur(18px) saturate(1.1);
+          -webkit-backdrop-filter: blur(18px) saturate(1.1);
+          border-radius: 24px;
+          padding: clamp(20px, 3vw, 36px);
+          max-width: 860px;
+        }
+        .movie-hero-title {
+          font-size: clamp(34px, 5.5vw, 72px);
+          line-height: 0.96;
+          font-weight: var(--font-extrabold);
+          letter-spacing: -0.04em;
+          color: var(--text-primary);
+          margin: 0 0 14px;
+          overflow-wrap: break-word;
+          text-wrap: balance;
+        }
+        .movie-hero-tagline {
+          font-size: clamp(var(--text-sm), 1.8vw, var(--text-lg));
+          color: rgba(255,255,255,0.72);
+          font-style: italic;
+          margin: 0 0 20px;
+        }
+        .movie-hero-meta {
+          display: flex;
+          align-items: center;
+          gap: 18px;
+          flex-wrap: wrap;
+          margin-bottom: 22px;
+        }
+        .movie-hero-meta-item {
+          display: inline-flex; align-items: center; gap: 6px;
+          color: rgba(255,255,255,0.78); font-size: var(--text-sm);
+        }
+        .movie-hero-overview {
+          font-size: clamp(var(--text-sm), 1.8vw, var(--text-base));
+          line-height: 1.75;
+          color: rgba(255,255,255,0.8);
+          margin: 0 0 24px;
+          max-width: 720px;
+          display: -webkit-box;
+          -webkit-line-clamp: 4;
+          -webkit-box-orient: vertical;
+          overflow: hidden;
+        }
+        .movie-details-layout {
+          display: grid;
+          grid-template-columns: minmax(220px, 300px) minmax(0, 1fr);
+          gap: clamp(20px, 4vw, 40px);
+          align-items: start;
+          margin-bottom: 40px;
+        }
+        .movie-details-poster {
+          position: relative;
+          width: 100%;
+          aspect-ratio: 2 / 3;
+          border-radius: 20px;
+          overflow: hidden;
+          box-shadow: 0 20px 50px rgba(0,0,0,0.45), 0 0 0 1px rgba(255,255,255,0.08);
+          background: rgba(255,255,255,0.04);
+        }
+        .movie-details-poster-fallback {
+          width: 100%; height: 100%; display: flex; align-items: center; justify-content: center;
+          color: var(--text-muted); font-size: var(--text-sm);
+        }
+        .movie-details-glass {
+          background: linear-gradient(135deg, rgba(20,20,20,0.52), rgba(20,20,20,0.28));
+          border: 1px solid rgba(255,255,255,0.12);
+          box-shadow: 0 20px 60px rgba(0,0,0,0.3), inset 0 1px 0 rgba(255,255,255,0.08);
+          backdrop-filter: blur(18px) saturate(1.1);
+          -webkit-backdrop-filter: blur(18px) saturate(1.1);
+          border-radius: 24px;
+          padding: clamp(20px, 3vw, 32px);
+        }
+        .movie-details-eyebrow {
+          margin: 0 0 16px;
+          font-size: 11px;
+          font-weight: 700;
+          letter-spacing: 0.12em;
+          text-transform: uppercase;
+          color: var(--accent);
+        }
+        .movie-meta-grid {
+          display: grid;
+          grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+          gap: 12px;
+        }
         .movie-detail-grid {
           display: grid;
           grid-template-columns: 260px 1fr;
@@ -660,6 +765,17 @@ export default function MovieDetails({ params }) {
           top: 90px;
         }
         @media (max-width: 768px) {
+          .movie-hero-layout { grid-template-columns: 1fr; gap: 18px; }
+          .movie-hero-poster { max-width: 220px; width: 100%; margin: 0 auto; }
+          .movie-hero-glass { padding: 20px; border-radius: 20px; }
+          .movie-hero-title { font-size: clamp(32px, 9vw, 52px); margin-bottom: 12px; }
+          .movie-hero-tagline { margin-bottom: 16px; }
+          .movie-hero-meta { gap: 12px; margin-bottom: 18px; }
+          .movie-hero-overview { -webkit-line-clamp: 5; margin-bottom: 20px; }
+          .movie-details-layout { grid-template-columns: 1fr; gap: 18px; }
+          .movie-details-poster { max-width: 220px; margin: 0 auto; }
+          .movie-details-glass { padding: 20px; border-radius: 20px; }
+          .movie-meta-grid { grid-template-columns: 1fr 1fr; gap: 8px; }
           .movie-detail-grid {
             grid-template-columns: 1fr;
             gap: 24px;
@@ -674,6 +790,13 @@ export default function MovieDetails({ params }) {
           }
         }
         @media (max-width: 480px) {
+          .movie-hero-poster { max-width: 180px; }
+          .movie-hero-glass { padding: 16px; border-radius: 16px; }
+          .movie-hero-title { font-size: clamp(28px, 10vw, 42px); }
+          .movie-hero-overview { -webkit-line-clamp: 4; }
+          .movie-details-poster { max-width: 180px; }
+          .movie-details-glass { padding: 16px; border-radius: 16px; }
+          .movie-meta-grid { grid-template-columns: 1fr; gap: 8px; }
           .movie-poster-wrapper {
             max-width: 160px;
           }
