@@ -1,5 +1,14 @@
 import CatalogPage from "@/components/CatalogPage";
 
+export const metadata = {
+  title: "Browse Movies | Flixet",
+  description:
+    "Browse and discover popular movies, genres, and new releases on Flixet.",
+  alternates: {
+    canonical: "/movies",
+  },
+};
+
 const GENRE_MAP = {
   action: 28,
   comedy: 35,

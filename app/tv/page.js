@@ -1,5 +1,14 @@
 import CatalogPage from "@/components/CatalogPage";
 
+export const metadata = {
+  title: "Browse TV Shows | Flixet",
+  description:
+    "Browse and discover popular TV shows, genres, and new series on Flixet.",
+  alternates: {
+    canonical: "/tv",
+  },
+};
+
 const GENRE_MAP = {
   action: 10759,
   comedy: 35,

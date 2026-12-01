@@ -15,9 +15,13 @@ export async function generateMetadata({ params }) {
     return {
       title,
       description,
+      alternates: {
+        canonical: `/person/${id}`,
+      },
       openGraph: {
         title,
         description,
+        url: `/person/${id}`,
         images: [{ url: image, alt: person?.name || "Person profile" }],
       },
       twitter: {

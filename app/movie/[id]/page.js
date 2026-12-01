@@ -19,10 +19,14 @@ export async function generateMetadata({ params }) {
     return {
       title,
       description,
+      alternates: {
+        canonical: `/movie/${id}`,
+      },
       openGraph: {
         title,
         description,
         type: "video.movie",
+        url: `/movie/${id}`,
         images: [{ url: image, alt: movie?.title || "Movie" }],
       },
       twitter: {

@@ -28,10 +28,22 @@ export default function SearchBar({ autoFocus }) {
   const router = useRouter();
   const requestIdRef = useRef(0);
   const abortRef = useRef(null);
+  const cacheRef = useRef(new Map());
 
   const runSearch = useMemo(
     () =>
       async (searchQuery) => {
+        const normalizedQuery = searchQuery.trim().toLowerCase();
+        const cached = cacheRef.current.get(normalizedQuery);
+        if (cached) {
+          requestIdRef.current++;
+          abortRef.current?.abort();
+          setResults(cached);
+          setIsOpen(true);
+          setLoading(false);
+          return;
+        }
+
         const requestId = ++requestIdRef.current;
         const controller = new AbortController();
         abortRef.current?.abort();
@@ -52,6 +64,7 @@ export default function SearchBar({ autoFocus }) {
             )
             .filter((item) => item.poster_path)
             .slice(0, 8);
+          cacheRef.current.set(normalizedQuery, filtered);
           setResults(filtered);
           setIsOpen(true);
         } catch (error) {
@@ -69,10 +82,12 @@ export default function SearchBar({ autoFocus }) {
   const debouncedSearch = useMemo(
     () =>
       createDebounced((searchQuery) => {
-        if (searchQuery.trim().length >= 2) {
-          runSearch(searchQuery);
+        const normalizedQuery = searchQuery.trim();
+        if (normalizedQuery.length >= 2) {
+          runSearch(normalizedQuery);
         } else {
           requestIdRef.current++;
+          abortRef.current?.abort();
           setResults([]);
           setIsOpen(false);
           setLoading(false);

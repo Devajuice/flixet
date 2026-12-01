@@ -7,7 +7,7 @@ A modern, free movie and TV show streaming aggregator built with Next.js. Stream
 - 🆓 **100% Free** - No subscription, no account required
 - 🎬 **Huge Library** - Thousands of movies and TV shows
 - 📱 **Fully Responsive** - Perfect experience on mobile, tablet, and desktop
-- 🔍 **Smart Search** - Instant search with real-time results across movies and TV
+- 🔍 **Smart Search** - Instant search with real-time results across movies and TV, debounced input, request deduplication, and client-side caching
 - 📚 **Personal Watchlist** - Save your favorite content to watch later
 - 🔄 **Multiple Servers** - Switch between streaming sources if one doesn't work
 - 📺 **TV Show Support** - Full season and episode selection with OMDB ratings
@@ -21,6 +21,7 @@ A modern, free movie and TV show streaming aggregator built with Next.js. Stream
 - 🗂️ **Rich Browse Pages** - Movies/TV catalog with genre rail, sort, slide-in glass filter drawer, Infinite/Pages toggle
 - 🌍 **Auto region (OTT filter)** - “Streaming now (OTT)” uses **auto-detected region** (via server geo headers) with TMDb watch-provider filters
 - ⚡ **Fast Performance** - Built with Next.js 16 (App Router, Turbopack) with optimized font loading
+- 🌐 **SEO Ready** - Metadata base/canonicals, robots.txt, sitemap.xml, JSON-LD structured data, and noindex handling for search/watchlist pages
 - 🎯 **Advanced Filters** - Genre, rating, year presets/slider, exact date range, and streaming availability toggle
 - 🚀 **Coming Soon** - Dedicated pages for upcoming movies and airing TV shows
 - ♾️ **Infinite Scroll** - Seamlessly load more content as you browse
@@ -31,7 +32,7 @@ A modern, free movie and TV show streaming aggregator built with Next.js. Stream
 - ♿️ **Accessibility** - Focus states, skip-to-content, reduced-motion support (including hero trailer behavior), and ARIA improvements
 - 💫 **Loading Skeletons** - Smooth loading states with shimmer animations
 - 🧯 **Route Resilience** - Route-level loading/error boundaries for key pages
-- ⌨️ **Debounced Search** - Optimized search input with 300ms delay; `/search` page includes a search input
+- ⌨️ **Debounced Search** - Optimized search input with 300ms delay, abort/caching, and a `/search` page input
 - 🎭 **Actor Pages** - Dedicated pages with filmography split into Known For / Movies / TV
 - 🔥 **Top Rated & Trending TV** - Sort the TV browse page by rating or popularity
 - 🕘 **Recently Viewed** - Quickly jump back to titles you watched recently
@@ -157,7 +158,9 @@ Flixet/
 │   ├── search/               # Search results page
 │   ├── page.js               # Home page
 │   ├── globals.css           # Global styles, design tokens, media queries
-│   ├── layout.js             # Root layout
+│   ├── layout.js             # Root layout, metadata, JSON-LD
+│   ├── robots.js             # Robots.txt metadata route
+│   ├── sitemap.js            # Sitemap.xml metadata route
 │   └── template.js           # Route transition animation wrapper
 ├── components/
 │   ├── Header.js             # Desktop floating glass header + mobile bottom tab bar
@@ -223,6 +226,7 @@ Flixet/
 - **Multi-type Search**: Search both movies and TV shows simultaneously
 - **Correct Card Routing**: TV results render as TV cards, movies as movie cards
 - **Rich Previews**: See posters, ratings, and release dates in results
+- **Optimized Requests**: Debounced queries, abortable requests, in-flight deduplication, and short-lived client/server caching reduce unnecessary TMDB calls
 
 ### Coming Soon
 
@@ -397,10 +401,11 @@ do not show on keyboard focus.
 3. Import your repository
 4. Add environment variables:
    - `TMDB_API_KEY`
-   - `NEXT_PUBLIC_SITE_URL`
+   - `NEXT_PUBLIC_SITE_URL` (set to your production domain, e.g. `https://flixet.devajuice.com`)
    - `NEXT_PUBLIC_OMDB_API_KEY` (optional, for episode ratings)
    - `NEXT_PUBLIC_TMDB_REGION` (optional, for watch providers)
 5. Click Deploy!
+6. After deploy, submit `https://your-domain/sitemap.xml` in Google Search Console and verify your domain/subdomain property.
 
 ### Deploy to Other Platforms
 

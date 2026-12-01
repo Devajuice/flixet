@@ -17,7 +17,10 @@ const plusJakartaSans = Plus_Jakarta_Sans({
 });
 
 export const metadata = {
-  metadataBase: new URL("https://flixet.vercel.app"),
+  metadataBase: new URL("https://flixet.devajuice.com"),
+  alternates: {
+    canonical: "/",
+  },
   title: "Flixet - Watch Movies & TV Shows Free",
   description:
     "Stream movies and TV shows for free. No subscription required. Watch thousands of movies and series online.",
@@ -29,6 +32,13 @@ export const metadata = {
   robots: {
     index: true,
     follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+      "max-video-preview": -1,
+    },
   },
   icons: {
     icon: [
@@ -44,7 +54,7 @@ export const metadata = {
   openGraph: {
     type: "website",
     locale: "en_US",
-    url: "https://flixet.vercel.app",
+    url: "https://flixet.devajuice.com",
     siteName: "Flixet",
     title: "Flixet - Watch Movies & TV Shows",
     description:
@@ -74,10 +84,36 @@ export const viewport = {
   themeColor: "#0a0a0a",
 };
 
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      name: "Flixet",
+      url: "https://flixet.devajuice.com",
+      potentialAction: {
+        "@type": "SearchAction",
+        target: "https://flixet.devajuice.com/search?q={search_term_string}",
+        "query-input": "required name=search_term_string",
+      },
+    },
+    {
+      "@type": "Organization",
+      name: "Flixet",
+      url: "https://flixet.devajuice.com",
+      logo: "https://flixet.devajuice.com/android-chrome-512x512.png",
+    },
+  ],
+};
+
 export default function RootLayout({ children }) {
   return (
     <html lang="en" suppressHydrationWarning data-scroll-behavior="smooth">
       <body className={plusJakartaSans.variable} suppressHydrationWarning>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        />
         <ToastProvider>
           <WatchlistProvider>
             <ContinueWatchingProvider>

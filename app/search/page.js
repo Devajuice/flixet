@@ -1,6 +1,25 @@
 import { searchMulti } from "@/lib/tmdb";
 import SearchPageWrapper from "@/components/SearchPageWrapper";
 
+export async function generateMetadata({ searchParams }) {
+  const params = await searchParams;
+  const query = params.q?.trim() || "";
+
+  return {
+    title: query ? `Search "${query}" | Flixet` : "Search | Flixet",
+    description: query
+      ? `Search results for "${query}" on Flixet.`
+      : "Search movies and TV shows on Flixet.",
+    robots: {
+      index: false,
+      follow: true,
+    },
+    alternates: {
+      canonical: "/search",
+    },
+  };
+}
+
 export default async function SearchPage({ searchParams }) {
   const params = await searchParams;
   const query = params.q || "";
