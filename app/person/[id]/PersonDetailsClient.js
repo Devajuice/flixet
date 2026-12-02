@@ -420,8 +420,8 @@ function PersonDetailsContent({ params }) {
         ))}
       </div>
 
-      {/* Known for / credits grid */}
-      {tab === "all" ? (
+      {/* Known for / credits */}
+      {showItems.length > 0 ? (
         <ScrollRow style={{ marginBottom: 60 }}>
           {showItems.map((c, i) => (
             <MediaCard
@@ -432,26 +432,6 @@ function PersonDetailsContent({ params }) {
             />
           ))}
         </ScrollRow>
-      ) : showItems.length > 0 ? (
-        <div
-          className="person-grid"
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fill, minmax(160px, 1fr))",
-            gap: 16,
-            marginBottom: 60,
-            justifyItems: "center",
-          }}
-        >
-          {showItems.map((c, i) => (
-            <MediaCard
-              key={`${c.media_type}-${c.id}`}
-              item={c}
-              type={c.media_type === "movie" ? "movie" : "tv"}
-              index={i}
-            />
-          ))}
-        </div>
       ) : (
         <div
           style={{
@@ -470,26 +450,6 @@ function PersonDetailsContent({ params }) {
           </p>
         </div>
       )}
-
-      <style jsx global>{`
-        .person-grid {
-          display: grid;
-          grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
-          gap: 16px;
-          margin-bottom: 40px;
-          justify-items: center;
-        }
-        @media (max-width: 768px) {
-          .person-grid {
-            gap: 12px;
-          }
-        }
-        @media (max-width: 480px) {
-          .person-grid {
-            gap: 10px;
-          }
-        }
-      `}</style>
     </div>
   );
 }
