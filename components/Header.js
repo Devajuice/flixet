@@ -1,8 +1,16 @@
 "use client";
 import Link from "next/link";
-import { useState, useRef, useEffect } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { usePathname } from "next/navigation";
+import { useState, useRef, useEffect, useCallback } from "react";
+import {
+  motion,
+  AnimatePresence,
+  useMotionValue,
+  useSpring,
+  useTransform,
+  useVelocity,
+  useReducedMotion,
+} from "framer-motion";
+import { usePathname, useRouter } from "next/navigation";
 import {
   Film,
   Search as SearchIcon,
@@ -16,6 +24,428 @@ import {
 import SearchBar from "./SearchBar";
 import RandomPicker from "./RandomPicker";
 import PillNav from "./PillNav";
+
+const MOBILE_TABS = [
+  { href: "/", label: "Home", icon: Home, match: (p) => p === "/" },
+  { href: "/movies", label: "Movies", icon: Film, match: (p) => p === "/movies" || p.startsWith("/movie/") },
+  { href: "/tv", label: "TV Shows", icon: Tv, match: (p) => p === "/tv" || p.startsWith("/tv/") },
+  { href: "/watchlist", label: "Watchlist", icon: Bookmark, match: (p) => p === "/watchlist" },
+  { href: "/search", label: "Search", icon: SearchIcon, match: (p) => p === "/search" },
+];
+
+// --- Tweakable feel values (mobile bottom nav liquid indicator) ---
+// Spring for indicator position (higher stiffness = snappier, higher damping = less bounce, higher mass = heavier).
+const TAB_SPRING = { stiffness: 420, damping: 34, mass: 0.75 };
+// How much the pill stretches while moving (velocity px/s divided by this; lower = more stretch).
+const STRETCH_VELOCITY_SCALE = 2800;
+// Max horizontal stretch / vertical squash amounts (as fraction, e.g. 0.22 = +22% width).
+const MAX_STRETCH_X = 0.22;
+const MAX_SQUASH_Y = 0.12;
+// Minimum horizontal pointer movement (px) before a press becomes a drag.
+const DRAG_THRESHOLD_PX = 6;
+
+function MobileTabBar({ pathname }) {
+  const router = useRouter();
+  const prefersReduced = useReducedMotion();
+
+  const containerRef = useRef(null);
+  const iconRefs = useRef([]);
+  const tabRefs = useRef([]);
+  const baseSizeRef = useRef({ w: 44, h: 32 });
+
+  const activeIndex = MOBILE_TABS.findIndex((t) => t.match(pathname));
+
+  const [previewIndex, setPreviewIndexRaw] = useState(null);
+  const [previewForIndex, setPreviewForIndex] = useState(activeIndex);
+  const [indicatorReady, setIndicatorReady] = useState(false);
+  // Clear preview automatically when the active route changes (derived state, no effect).
+  const effectivePreview = previewForIndex === activeIndex ? previewIndex : null;
+  const displayIndex = effectivePreview !== null ? effectivePreview : activeIndex;
+
+  const setPreviewIndex = useCallback((index) => {
+    setPreviewIndexRaw(index);
+    setPreviewForIndex(activeIndex);
+  }, [activeIndex]);
+
+  // Drag state (refs to avoid re-renders during pointer moves)
+  const dragRef = useRef({
+    pointerId: null,
+    startX: 0,
+    startY: 0,
+    dragging: false,
+    didDrag: false,
+    lastX: 0,
+    lastT: 0,
+  });
+
+  // Motion values for the indicator
+  const x = useMotionValue(0);
+  const y = useMotionValue(0);
+  const w = useMotionValue(44);
+  const h = useMotionValue(56);
+  const xSpring = useSpring(x, TAB_SPRING);
+  const ySpring = useSpring(y, TAB_SPRING);
+  const wSpring = useSpring(w, TAB_SPRING);
+  const hSpring = useSpring(h, TAB_SPRING);
+  const xVelocity = useVelocity(xSpring);
+  const smoothVelocity = useSpring(xVelocity, { stiffness: 250, damping: 30, mass: 0.4 });
+
+  const scaleX = useTransform(smoothVelocity, (v) => {
+    if (prefersReduced) return 1;
+    const mag = Math.min(Math.abs(v) / STRETCH_VELOCITY_SCALE, 1);
+    return 1 + mag * MAX_STRETCH_X;
+  });
+  const scaleY = useTransform(smoothVelocity, (v) => {
+    if (prefersReduced) return 1;
+    const mag = Math.min(Math.abs(v) / STRETCH_VELOCITY_SCALE, 1);
+    return 1 - mag * MAX_SQUASH_Y;
+  });
+
+  const measureIndex = useCallback((index) => {
+    const container = containerRef.current;
+    const tab = tabRefs.current[index];
+    if (!container || !tab) return null;
+    const cRect = container.getBoundingClientRect();
+    const tRect = tab.getBoundingClientRect();
+    // Slight inset so the glass pill doesn't touch the nav edges.
+    const insetX = 2;
+    const insetY = 2;
+    return {
+      x: tRect.left - cRect.left + insetX,
+      y: tRect.top - cRect.top + insetY,
+      w: tRect.width - insetX * 2,
+      h: tRect.height - insetY * 2,
+    };
+  }, []);
+
+  const moveToIndex = useCallback(
+    (index, { animate, immediate } = {}) => {
+      const rect = measureIndex(index);
+      if (!rect) return;
+      baseSizeRef.current = { w: rect.w, h: rect.h };
+      const shouldAnimate = animate && !prefersReduced && !immediate;
+      if (shouldAnimate) {
+        x.set(rect.x);
+        y.set(rect.y);
+        w.set(rect.w);
+        h.set(rect.h);
+      } else {
+        x.jump(rect.x);
+        y.jump(rect.y);
+        w.jump(rect.w);
+        h.jump(rect.h);
+        // Reset velocity-driven stretch so it doesn't "sling" on snap.
+        xSpring.jump(rect.x);
+        ySpring.jump(rect.y);
+        wSpring.jump(rect.w);
+        hSpring.jump(rect.h);
+      }
+    },
+    [measureIndex, prefersReduced, x, y, w, h, xSpring, ySpring, wSpring, hSpring],
+  );
+
+  // Animate indicator when the active tab changes (after initial mount).
+  useEffect(() => {
+    if (!indicatorReady) return;
+    if (dragRef.current.dragging) return;
+    if (activeIndex >= 0) {
+      moveToIndex(activeIndex, { animate: !prefersReduced });
+    }
+  }, [activeIndex, moveToIndex, indicatorReady, prefersReduced]);
+
+  // Initial position: snap instantly (no slide-in from 0,0).
+  useEffect(() => {
+    const id = requestAnimationFrame(() => {
+      const idx = MOBILE_TABS.findIndex((t) => t.match(pathname));
+      const tab = tabRefs.current[idx];
+      const container = containerRef.current;
+      if (container && tab) {
+        const cRect = container.getBoundingClientRect();
+        const tRect = tab.getBoundingClientRect();
+        const insetX = 2;
+        const insetY = 2;
+        const rect = {
+          x: tRect.left - cRect.left + insetX,
+          y: tRect.top - cRect.top + insetY,
+          w: tRect.width - insetX * 2,
+          h: tRect.height - insetY * 2,
+        };
+        x.jump(rect.x);
+        y.jump(rect.y);
+        w.jump(rect.w);
+        h.jump(rect.h);
+        xSpring.jump(rect.x);
+        ySpring.jump(rect.y);
+        wSpring.jump(rect.w);
+        hSpring.jump(rect.h);
+      }
+      setIndicatorReady(true);
+    });
+    return () => cancelAnimationFrame(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Snap (no animation) on resize/layout changes.
+  useEffect(() => {
+    const onResize = () => moveToIndex(activeIndex, { immediate: true });
+    window.addEventListener("resize", onResize);
+    window.addEventListener("orientationchange", onResize);
+
+    const vv = window.visualViewport;
+    if (vv) vv.addEventListener("resize", onResize);
+
+    // Re-measure after fonts load (icon/text metrics can shift).
+    let cancelled = false;
+    document.fonts?.ready?.then(() => {
+      if (!cancelled) requestAnimationFrame(() => moveToIndex(activeIndex, { immediate: true }));
+    }).catch(() => {});
+
+    return () => {
+      cancelled = true;
+      window.removeEventListener("resize", onResize);
+      window.removeEventListener("orientationchange", onResize);
+      if (vv) vv.removeEventListener("resize", onResize);
+    };
+  }, [moveToIndex, activeIndex]);
+
+  const getNearestIndex = useCallback((clientX) => {
+    const container = containerRef.current;
+    if (!container) return Math.max(activeIndex, 0);
+    const cRect = container.getBoundingClientRect();
+    const relX = clientX - cRect.left;
+    let best = 0;
+    let bestDist = Infinity;
+    for (let i = 0; i < tabRefs.current.length; i++) {
+      const el = tabRefs.current[i] || iconRefs.current[i];
+      if (!el) continue;
+      const r = el.getBoundingClientRect();
+      const center = r.left - cRect.left + r.width / 2;
+      const dist = Math.abs(relX - center);
+      if (dist < bestDist) {
+        bestDist = dist;
+        best = i;
+      }
+    }
+    return best;
+  }, [activeIndex]);
+
+  const clampIndicatorX = useCallback((clientX) => {
+    const container = containerRef.current;
+    if (!container) return 0;
+    const cRect = container.getBoundingClientRect();
+    const width = w.get() || 44;
+    const minX = 2;
+    const maxX = cRect.width - width - 2;
+    const raw = clientX - cRect.left - width / 2;
+    return Math.max(minX, Math.min(maxX, raw));
+  }, [w]);
+
+  const handlePointerDown = useCallback(
+    (e) => {
+      if (prefersReduced) return;
+      if (e.button !== 0) return;
+      const container = containerRef.current;
+      if (!container) return;
+
+      const idx = getNearestIndex(e.clientX);
+      dragRef.current = {
+        pointerId: e.pointerId,
+        startX: e.clientX,
+        startY: e.clientY,
+        dragging: false,
+        didDrag: false,
+        lastX: e.clientX,
+        lastT: performance.now(),
+      };
+
+      // Immediate visual feedback: move indicator toward the pressed tab.
+      setPreviewIndex(idx);
+      moveToIndex(idx, { animate: true });
+    },
+    [prefersReduced, getNearestIndex, moveToIndex, setPreviewIndex],
+  );
+
+  const handlePointerMove = useCallback(
+    (e) => {
+      const st = dragRef.current;
+      if (st.pointerId !== e.pointerId) return;
+      if (prefersReduced) return;
+
+      const dx = e.clientX - st.startX;
+      const dy = e.clientY - st.startY;
+
+      if (!st.dragging) {
+        if (Math.abs(dx) < DRAG_THRESHOLD_PX) return;
+        // If the gesture is mostly vertical, don't hijack it.
+        if (Math.abs(dy) > Math.abs(dx) * 1.2) {
+          st.pointerId = null;
+          setPreviewIndex(null);
+          moveToIndex(activeIndex, { animate: true });
+          return;
+        }
+        st.dragging = true;
+        st.didDrag = true;
+        try {
+          containerRef.current?.setPointerCapture(e.pointerId);
+        } catch {
+          // ignore (e.g. non-capturable pointer)
+        }
+      }
+
+      // Follow finger (clamped within nav bounds) with a spring for fluid feel.
+      const clampedX = clampIndicatorX(e.clientX);
+      x.set(clampedX);
+
+      // Keep vertical aligned to the active icon row.
+      const rect = measureIndex(activeIndex);
+      if (rect) y.set(rect.y);
+
+      const nearest = getNearestIndex(e.clientX);
+      setPreviewIndex((prev) => (prev === nearest ? prev : nearest));
+
+      st.lastX = e.clientX;
+      st.lastT = performance.now();
+    },
+    [prefersReduced, clampIndicatorX, getNearestIndex, measureIndex, moveToIndex, setPreviewIndex, activeIndex, x, y],
+  );
+
+  const finishDrag = useCallback(
+    (e, cancelled) => {
+      const st = dragRef.current;
+      if (st.pointerId !== e.pointerId) return;
+
+      const wasDrag = st.dragging;
+      const startX = st.startX;
+      const nearest = wasDrag ? getNearestIndex(e.clientX) : getNearestIndex(startX);
+
+      st.pointerId = null;
+      st.dragging = false;
+
+      if (wasDrag) {
+        try {
+          containerRef.current?.releasePointerCapture(e.pointerId);
+        } catch {
+          // ignore
+        }
+      }
+
+      if (wasDrag && !cancelled) {
+        const target = MOBILE_TABS[nearest];
+        if (target && nearest !== activeIndex) {
+          // Snap indicator to the chosen tab, then navigate.
+          moveToIndex(nearest, { animate: true });
+          setPreviewIndex(nearest);
+          router.push(target.href);
+        } else {
+          // Dropped back on the current tab.
+          setPreviewIndex(null);
+          moveToIndex(activeIndex, { animate: true });
+        }
+      } else if (cancelled) {
+        setPreviewIndex(null);
+        moveToIndex(activeIndex, { animate: true });
+      } else {
+        // Normal tap: keep the preview/indicator on the pressed tab for feedback.
+        // The Link click will navigate; pathname change will confirm activeIndex.
+        // If it was the already-active tab, clear preview shortly.
+        const tapped = getNearestIndex(startX);
+        if (tapped === activeIndex) {
+          setPreviewIndex(null);
+          moveToIndex(activeIndex, { animate: true });
+        }
+        // otherwise leave previewIndex as-is until pathname changes
+      }
+
+      // Reset didDrag after the click event has been processed.
+      setTimeout(() => {
+        dragRef.current.didDrag = false;
+      }, 0);
+    },
+    [getNearestIndex, moveToIndex, router, setPreviewIndex, activeIndex],
+  );
+
+  const handlePointerUp = useCallback((e) => finishDrag(e, false), [finishDrag]);
+  const handlePointerCancel = useCallback((e) => finishDrag(e, true), [finishDrag]);
+
+  const handlePointerLeave = useCallback(
+    (e) => {
+      const st = dragRef.current;
+      // If a real drag is active we have pointer capture, so leave won't fire.
+      // This handles "pressed but drifted away without crossing drag threshold".
+      if (st.pointerId !== e.pointerId || st.dragging) return;
+      st.pointerId = null;
+      setPreviewIndex(null);
+      moveToIndex(activeIndex, { animate: true });
+    },
+    [moveToIndex, setPreviewIndex, activeIndex],
+  );
+
+  const handleClickCapture = useCallback((e) => {
+    if (dragRef.current.didDrag) {
+      e.preventDefault();
+      e.stopPropagation();
+      dragRef.current.didDrag = false;
+    }
+  }, []);
+
+  return (
+    <nav className="mobile-tabbar" aria-label="Mobile navigation">
+      <div
+        ref={containerRef}
+        className="mobile-tabbar-inner"
+        onPointerDown={prefersReduced ? undefined : handlePointerDown}
+        onPointerMove={prefersReduced ? undefined : handlePointerMove}
+        onPointerUp={prefersReduced ? undefined : handlePointerUp}
+        onPointerCancel={prefersReduced ? undefined : handlePointerCancel}
+        onPointerLeave={prefersReduced ? undefined : handlePointerLeave}
+        onClickCapture={prefersReduced ? undefined : handleClickCapture}
+      >
+        {/* Single liquid-glass indicator behind the tabs */}
+        <motion.div
+          className="mobile-tab-indicator"
+          aria-hidden="true"
+          style={{
+            x: xSpring,
+            y: ySpring,
+            width: wSpring,
+            height: hSpring,
+            scaleX,
+            scaleY,
+            opacity: indicatorReady && displayIndex >= 0 ? 1 : 0,
+          }}
+        />
+
+        {MOBILE_TABS.map((item, index) => {
+          const Icon = item.icon;
+          const isActive = index === displayIndex;
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              ref={(el) => {
+                tabRefs.current[index] = el;
+              }}
+              className={`mobile-tab${isActive ? " active" : ""}`}
+              aria-current={index === activeIndex ? "page" : undefined}
+              draggable={false}
+              onDragStart={(e) => e.preventDefault()}
+            >
+              <span
+                className="mobile-tab-icon"
+                ref={(el) => {
+                  iconRefs.current[index] = el;
+                }}
+              >
+                <Icon size={20} strokeWidth={2.1} />
+              </span>
+              <span className="mobile-tab-label">{item.label}</span>
+            </Link>
+          );
+        })}
+      </div>
+    </nav>
+  );
+}
 
 export default function Header() {
   const pathname = usePathname();
@@ -332,13 +762,38 @@ export default function Header() {
           -webkit-backdrop-filter: blur(24px) saturate(1.4);
         }
         .mobile-tabbar-inner {
+          position: relative;
           display: grid;
           grid-template-columns: repeat(5, 1fr);
           gap: 4px;
           align-items: center;
+          touch-action: none;
+          user-select: none;
+          -webkit-user-select: none;
+          -webkit-touch-callout: none;
+        }
+        .mobile-tab-indicator {
+          position: absolute;
+          top: 0;
+          left: 0;
+          border-radius: 22px;
+          background: linear-gradient(180deg, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0.08) 100%);
+          border: 1px solid rgba(255, 255, 255, 0.22);
+          box-shadow:
+            0 8px 18px rgba(0, 0, 0, 0.22),
+            0 1px 2px rgba(0, 0, 0, 0.16),
+            inset 0 1px 0 rgba(255, 255, 255, 0.38),
+            inset 0 -8px 14px rgba(255, 255, 255, 0.03);
+          backdrop-filter: blur(14px) saturate(1.35);
+          -webkit-backdrop-filter: blur(14px) saturate(1.35);
+          pointer-events: none;
+          z-index: 0;
+          will-change: transform, width, height;
+          transform-origin: center center;
         }
         .mobile-tab {
           position: relative;
+          z-index: 1;
           display: flex;
           flex-direction: column;
           align-items: center;
@@ -349,7 +804,7 @@ export default function Header() {
           border-radius: 20px;
           color: rgba(255,255,255,0.58);
           text-decoration: none;
-          transition: color .2s ease;
+          transition: color .18s ease;
           -webkit-tap-highlight-color: transparent;
         }
         .mobile-tab.active { color: #fff; }
@@ -361,17 +816,6 @@ export default function Header() {
           align-items: center;
           justify-content: center;
           border-radius: 999px;
-          isolation: isolate;
-        }
-        .mobile-tab-pill {
-          position: absolute;
-          inset: 0;
-          border-radius: 999px;
-          z-index: -1;
-          background: linear-gradient(180deg, rgba(255,255,255,0.22) 0%, rgba(255,255,255,0.1) 100%);
-          box-shadow: inset 0 1px 0 rgba(255,255,255,0.35), inset 0 -1px 0 rgba(255,255,255,0.06);
-          backdrop-filter: blur(12px) saturate(1.2);
-          -webkit-backdrop-filter: blur(12px) saturate(1.2);
         }
         .mobile-tab-label {
           font-size: 10px;
@@ -379,6 +823,11 @@ export default function Header() {
           line-height: 1;
           letter-spacing: -0.01em;
           white-space: nowrap;
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .mobile-tab-indicator {
+            transition: none !important;
+          }
         }
         @media (min-width: 769px) {
           .mobile-tabbar { display: none !important; }
@@ -656,35 +1105,7 @@ export default function Header() {
         )}
       </AnimatePresence>
 
-      {isMobile && (
-          <nav className="mobile-tabbar" aria-label="Mobile navigation">
-          <div className="mobile-tabbar-inner">
-            {[
-              { href: "/", label: "Home", icon: Home, active: isActive("/") },
-              { href: "/movies", label: "Movies", icon: Film, active: isActive("/movies") },
-              { href: "/tv", label: "TV Shows", icon: Tv, active: isActive("/tv") },
-              { href: "/watchlist", label: "Watchlist", icon: Bookmark, active: isActive("/watchlist") },
-              { href: "/search", label: "Search", icon: SearchIcon, active: pathname === "/search" },
-            ].map((item) => {
-              const Icon = item.icon;
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={`mobile-tab${item.active ? " active" : ""}`}
-                  aria-current={item.active ? "page" : undefined}
-                >
-                  <span className="mobile-tab-icon">
-                    {item.active && <motion.span layoutId="mobile-tab-pill" className="mobile-tab-pill" transition={{ type: "spring", stiffness: 500, damping: 38 }} />}
-                    <Icon size={20} strokeWidth={2.1} />
-                  </span>
-                  <span className="mobile-tab-label">{item.label}</span>
-                </Link>
-              );
-            })}
-          </div>
-        </nav>
-      )}
+      {isMobile && <MobileTabBar pathname={pathname} />}
     </>
   );
 }

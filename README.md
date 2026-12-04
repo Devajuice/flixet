@@ -15,7 +15,8 @@ A modern, free movie and TV show streaming aggregator built with Next.js. Stream
 - ⏱️ **Movie End Time** - Movie pages show estimated finish time based on runtime and your device’s current time
 - 🎨 **Premium UI** - Cinematic dark UI with liquid-glass surfaces, smooth motion, and glass-styled buttons
 - 💊 **Floating Navbar** - Glass pill header with animated glide pill navigation; desktop nav links to Movies/TV pages directly
-- 📱 **Mobile Navigation** - Fixed bottom glass tab bar (Home/Movies/TV/Watchlist/Search) with active pill indicator
+- 📱 **Mobile Navigation** - Fixed bottom glass tab bar (Home/Movies/TV/Watchlist/Search) with a liquid-glass active indicator that springs between tabs and can be dragged/followed by touch (pointer events, reduced-motion aware)
+- 💠 **Loading Screen** - Branded initial splash/loading screen with a subtle progress bar, fades out after load (respects reduced motion)
 - 🏠 **Netflix-style Home** - Full-bleed hero, Home/Movies/TV filter pills, continuous infinite scroll for Movies/TV, and Continue Watching / Continue Browsing in Home view
 - 🏷️ **Hover-reveal cards** - Poster-first movie/TV cards that reveal details (title, rating, year, type) on hover
 - 🗂️ **Rich Browse Pages** - Movies/TV catalog with genre rail, sort, slide-in glass filter drawer, Infinite/Pages toggle

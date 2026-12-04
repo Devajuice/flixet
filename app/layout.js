@@ -1,5 +1,6 @@
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import LoadingScreen from "@/components/LoadingScreen";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import { SpeedInsights } from "@vercel/speed-insights/next";
@@ -118,6 +119,7 @@ export default function RootLayout({ children }) {
           <WatchlistProvider>
             <ContinueWatchingProvider>
               <HistoryProvider>
+                <LoadingScreen />
                 <a href="#main-content" className="skip-to-content">
                   Skip to main content
                 </a>
