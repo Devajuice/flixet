@@ -231,11 +231,13 @@ function CastCard({ actor }) {
   );
 }
 
-export default function MovieDetails({ params }) {
+export default function MovieDetails({ params, initialMovie = null }) {
   const resolvedParams = use(params);
   const movieId = resolvedParams?.id;
-  const [movie, setMovie] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const hasInitialMovie =
+    initialMovie && String(initialMovie.id) === String(movieId);
+  const [movie, setMovie] = useState(hasInitialMovie ? initialMovie : null);
+  const [loading, setLoading] = useState(!hasInitialMovie);
   const [error, setError] = useState(null);
   const [showPlayer, setShowPlayer] = useState(false);
   const [showTrailer, setShowTrailer] = useState(false);
@@ -247,9 +249,10 @@ export default function MovieDetails({ params }) {
   const [prevMovieId, setPrevMovieId] = useState(movieId);
   if (movieId !== prevMovieId) {
     setPrevMovieId(movieId);
-    setLoading(true);
+    setLoading(!(initialMovie && String(initialMovie.id) === String(movieId)));
     setError(null);
     setImdbRating(undefined);
+    setMovie(initialMovie && String(initialMovie.id) === String(movieId) ? initialMovie : null);
   }
 
   useEffect(() => {
@@ -257,12 +260,27 @@ export default function MovieDetails({ params }) {
 
     const controller = new AbortController();
     const { signal } = controller;
+    const canUseInitial =
+      initialMovie && String(initialMovie.id) === String(movieId);
 
-    Promise.all([
-      getMovieDetails(movieId, { signal }),
-      getMovieExternalIds(movieId, { signal }),
-    ])
-      .then(([movieData, extData]) => {
+    const load = async () => {
+      try {
+        let movieData = canUseInitial ? initialMovie : null;
+        let extData = canUseInitial ? initialMovie?.external_ids : null;
+
+        if (!movieData) {
+          [movieData, extData] = await Promise.all([
+            getMovieDetails(movieId, { signal }),
+            getMovieExternalIds(movieId, { signal }),
+          ]);
+        } else if (!extData?.imdb_id) {
+          try {
+            extData = await getMovieExternalIds(movieId, { signal });
+          } catch {
+            extData = null;
+          }
+        }
+
         setMovie(movieData);
         addToHistory({
           id: movieData.id,
@@ -274,6 +292,7 @@ export default function MovieDetails({ params }) {
           vote_average: movieData.vote_average,
           release_date: movieData.release_date,
         });
+
         if (OMDB_KEY && extData?.imdb_id) {
           fetch(
             `https://www.omdbapi.com/?i=${extData.imdb_id}&apikey=${OMDB_KEY}`,
@@ -297,17 +316,17 @@ export default function MovieDetails({ params }) {
             })
             .catch(() => setImdbRating(null));
         } else setImdbRating(null);
-      })
-      .catch((err) => {
+      } catch (err) {
         if (err.name === "AbortError") return;
         setError(err.message || "Failed to fetch movie data");
-      })
-      .finally(() => {
+      } finally {
         if (!signal.aborted) setLoading(false);
-      });
+      }
+    };
 
+    load();
     return () => controller.abort();
-  }, [movieId, addToHistory]);
+  }, [movieId, addToHistory, initialMovie]);
 
   useEffect(() => {
     if (showPlayer && movie && !hasAdded.current) {

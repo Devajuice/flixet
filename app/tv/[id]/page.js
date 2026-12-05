@@ -3,10 +3,16 @@ import { getTVShowDetails } from "@/lib/tmdb";
 
 const IMG = "https://image.tmdb.org/t/p";
 
+async function fetchShow(id) {
+  return getTVShowDetails(id, {
+    append_to_response: "credits,videos,recommendations,watch/providers,external_ids",
+  });
+}
+
 export async function generateMetadata({ params }) {
   const { id } = await params;
   try {
-    const show = await getTVShowDetails(id);
+    const show = await fetchShow(id);
     const title = show?.name ? `${show.name} - Flixet` : "TV Show - Flixet";
     const description =
       show?.overview?.slice(0, 160)?.trim() ||
@@ -45,5 +51,12 @@ export async function generateMetadata({ params }) {
 }
 
 export default async function TVShowPage({ params }) {
-  return <TVShowDetailsClient params={params} />;
+  const { id } = await params;
+  let initialShow = null;
+  try {
+    initialShow = await fetchShow(id);
+  } catch {
+    initialShow = null;
+  }
+  return <TVShowDetailsClient params={params} initialShow={initialShow} />;
 }

@@ -5,6 +5,8 @@ import SearchBar from "@/components/SearchBar";
 import { Search, Film, TrendingUp } from "lucide-react";
 
 export default function SearchPageWrapper({ query, data }) {
+  const results = Array.isArray(data?.results) ? data.results : [];
+
   return (
     <div
       style={{
@@ -65,7 +67,7 @@ export default function SearchPageWrapper({ query, data }) {
                   &quot;{query}&quot;
                 </strong>
               </p>
-              {data?.results?.length > 0 && (
+              {results.length > 0 && (
                 <span
                   style={{
                     display: "inline-flex",
@@ -81,15 +83,14 @@ export default function SearchPageWrapper({ query, data }) {
                   }}
                 >
                   <Film size={11} />
-                  {data.results.length}{" "}
-                  {data.results.length === 1 ? "result" : "results"}
+                  {results.length} {results.length === 1 ? "result" : "results"}
                 </span>
               )}
             </div>
           </div>
 
-          {data.results.length > 0 ? (
-            <SearchResults movies={data.results} />
+          {results.length > 0 ? (
+            <SearchResults movies={results} />
           ) : (
             <div style={{ textAlign: "center", padding: "64px 20px 80px" }}>
               <div

@@ -3,10 +3,14 @@ import { getPersonDetails } from "@/lib/tmdb";
 
 const IMG = "https://image.tmdb.org/t/p";
 
+async function fetchPerson(id) {
+  return getPersonDetails(id, { append_to_response: "combined_credits" });
+}
+
 export async function generateMetadata({ params }) {
   const { id } = await params;
   try {
-    const person = await getPersonDetails(id);
+    const person = await fetchPerson(id);
     const title = person?.name ? `${person.name} - Flixet` : "Person - Flixet";
     const description =
       person?.biography?.slice(0, 160)?.trim() ||
@@ -40,5 +44,12 @@ export async function generateMetadata({ params }) {
 }
 
 export default async function PersonPage({ params }) {
-  return <PersonDetailsClient params={params} />;
+  const { id } = await params;
+  let initialPerson = null;
+  try {
+    initialPerson = await fetchPerson(id);
+  } catch {
+    initialPerson = null;
+  }
+  return <PersonDetailsClient params={params} initialPerson={initialPerson} />;
 }

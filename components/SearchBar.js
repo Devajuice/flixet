@@ -25,10 +25,17 @@ export default function SearchBar({ autoFocus }) {
   const [loading, setLoading] = useState(false);
   const [focused, setFocused] = useState(false);
   const searchRef = useRef(null);
+  const inputRef = useRef(null);
   const router = useRouter();
   const requestIdRef = useRef(0);
   const abortRef = useRef(null);
   const cacheRef = useRef(new Map());
+
+  useEffect(() => {
+    if (!autoFocus) return;
+    const isDesktop = window.matchMedia?.("(hover: hover) and (pointer: fine)").matches;
+    if (isDesktop) inputRef.current?.focus();
+  }, [autoFocus]);
 
   const runSearch = useMemo(
     () =>
@@ -165,6 +172,7 @@ export default function SearchBar({ autoFocus }) {
             }}
           />
           <input
+            ref={inputRef}
             type="text"
             placeholder="Search movies, TV shows..."
             value={query}
@@ -173,12 +181,13 @@ export default function SearchBar({ autoFocus }) {
               setFocused(true);
               if (results.length > 0) setIsOpen(true);
             }}
-            onBlur={() => setFocused(false)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") handleSubmit(e);
+            onBlur={(e) => {
+              if (!searchRef.current?.contains(e.relatedTarget)) {
+                setFocused(false);
+              }
             }}
+            // Enter submits via the form onSubmit handler.
             autoComplete="off"
-            autoFocus={autoFocus}
             aria-label="Search movies and TV shows"
             role="searchbox"
             aria-autocomplete="list"

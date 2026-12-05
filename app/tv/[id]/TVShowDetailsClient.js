@@ -415,15 +415,16 @@ function EpisodeCard({ ep, isActive, onClick, omdb, index }) {
 }
 
 /* ── Page ───────────────────────────────────────────────────── */
-function TVShowDetailsContent({ params }) {
+function TVShowDetailsContent({ params, initialShow = null }) {
   const searchParams = useSearchParams();
   const seasonParam = searchParams.get("season");
   const episodeParam = searchParams.get("episode");
   const resolvedParams = use(params);
   const showId = resolvedParams?.id;
+  const hasInitialShow = initialShow && String(initialShow.id) === String(showId);
 
-  const [show, setShow] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [show, setShow] = useState(hasInitialShow ? initialShow : null);
+  const [loading, setLoading] = useState(!hasInitialShow);
   const [error, setError] = useState(null);
   const [showPlayer, setShowPlayer] = useState(false);
   const [showTrailer, setShowTrailer] = useState(false);
@@ -433,7 +434,7 @@ function TVShowDetailsContent({ params }) {
   const seasonMenuRef = useRef(null);
   const [seasonData, setSeasonData] = useState(null);
   const [loadingSeason, setLoadingSeason] = useState(false);
-  const [externalIds, setExternalIds] = useState(null);
+  const [externalIds, setExternalIds] = useState(hasInitialShow ? (initialShow.external_ids || null) : null);
   const [showImdb, setShowImdb] = useState(undefined);
   const [omdbCache, setOmdbCache] = useState({});
   const omdbCacheRef = useRef({});
@@ -442,13 +443,16 @@ function TVShowDetailsContent({ params }) {
 
   const [prevShowId, setPrevShowId] = useState(showId);
   if (showId !== prevShowId) {
+    const canUse = initialShow && String(initialShow.id) === String(showId);
     setPrevShowId(showId);
-    setLoading(true);
+    setLoading(!canUse);
     setError(null);
     setShowImdb(undefined);
     setSeasonData(null);
     setSelSeason(null);
     setSelEpisode(null);
+    setShow(canUse ? initialShow : null);
+    setExternalIds(canUse ? (initialShow.external_ids || null) : null);
   }
 
   useEffect(() => {
@@ -456,12 +460,26 @@ function TVShowDetailsContent({ params }) {
 
     const controller = new AbortController();
     const { signal } = controller;
+    const canUseInitial = initialShow && String(initialShow.id) === String(showId);
 
-    Promise.all([
-      getTVShowDetails(showId, { signal }),
-      getTVExternalIds(showId, { signal }),
-    ])
-      .then(([showData, extData]) => {
+    const load = async () => {
+      try {
+        let showData = canUseInitial ? initialShow : null;
+        let extData = canUseInitial ? (initialShow?.external_ids || null) : null;
+
+        if (!showData) {
+          [showData, extData] = await Promise.all([
+            getTVShowDetails(showId, { signal }),
+            getTVExternalIds(showId, { signal }),
+          ]);
+        } else if (!extData?.imdb_id) {
+          try {
+            extData = await getTVExternalIds(showId, { signal });
+          } catch {
+            extData = null;
+          }
+        }
+
         setShow(showData);
         addToHistory({
           id: showData.id,
@@ -501,20 +519,20 @@ function TVShowDetailsContent({ params }) {
           setSelSeason(initialSeason);
           setSelEpisode(initialEpisode);
         }
-      })
-      .catch((err) => {
+      } catch (err) {
         if (err.name === "AbortError") return;
         setError(err.message || "Failed to fetch show data");
-      })
-      .finally(() => {
+      } finally {
         if (!signal.aborted) setLoading(false);
-      });
+      }
+    };
 
+    load();
     return () => controller.abort();
     // seasonParam/episodeParam are read here but shouldn't retrigger the
     // show fetch — they're handled by the season/episode effects below.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [showId, addToHistory]);
+  }, [showId, addToHistory, initialShow]);
 
   useEffect(() => {
     if (!OMDB_KEY || !externalIds?.imdb_id) return;
@@ -1651,10 +1669,10 @@ function TVShowDetailsContent({ params }) {
   );
 }
 
-export default function TVShowDetails({ params }) {
+export default function TVShowDetails({ params, initialShow = null }) {
   return (
     <Suspense fallback={<SkeletonPage />}>
-      <TVShowDetailsContent params={params} />
+      <TVShowDetailsContent params={params} initialShow={initialShow} />
     </Suspense>
   );
 }

@@ -22,18 +22,25 @@ export async function generateMetadata({ searchParams }) {
 
 export default async function SearchPage({ searchParams }) {
   const params = await searchParams;
-  const query = params.q || "";
+  const query = (params.q || "").trim();
 
-  // Use searchMulti to get both movies and TV shows
-  const rawData = query ? await searchMulti(query) : { results: [] };
+  let data = { results: [] };
 
-  // Filter to only show movies and TV shows (exclude people, etc.)
-  const data = {
-    ...rawData,
-    results: rawData.results.filter(
-      (item) => item.media_type === "movie" || item.media_type === "tv",
-    ),
-  };
+  if (query) {
+    try {
+      const rawData = await searchMulti(query);
+      const results = Array.isArray(rawData?.results) ? rawData.results : [];
+      data = {
+        ...rawData,
+        results: results.filter(
+          (item) => item?.media_type === "movie" || item?.media_type === "tv",
+        ),
+      };
+    } catch (error) {
+      console.error("Search page TMDB error:", error);
+      data = { results: [] };
+    }
+  }
 
   return <SearchPageWrapper query={query} data={data} />;
 }

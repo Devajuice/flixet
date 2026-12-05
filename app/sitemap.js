@@ -5,7 +5,7 @@ import {
   getTrendingTVShows,
 } from "@/lib/tmdb";
 
-const SITE_URL = "https://flixet.devajuice.com";
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://flixet.devajuice.com";
 
 export default async function sitemap() {
   const staticRoutes = [

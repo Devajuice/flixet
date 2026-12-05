@@ -47,25 +47,32 @@ function buildCredits(combined) {
   );
 }
 
-function PersonDetailsContent({ params }) {
+function PersonDetailsContent({ params, initialPerson = null }) {
   const resolvedParams = use(params);
   const personId = resolvedParams?.id;
+  const hasInitialPerson = initialPerson && String(initialPerson.id) === String(personId);
 
-  const [person, setPerson] = useState(null);
-  const [credits, setCredits] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [person, setPerson] = useState(hasInitialPerson ? initialPerson : null);
+  const [credits, setCredits] = useState(hasInitialPerson ? buildCredits(initialPerson.combined_credits) : []);
+  const [loading, setLoading] = useState(!hasInitialPerson);
   const [error, setError] = useState(null);
   const [tab, setTab] = useState("all");
 
   const [prevPersonId, setPrevPersonId] = useState(personId);
   if (personId !== prevPersonId) {
+    const canUse = initialPerson && String(initialPerson.id) === String(personId);
     setPrevPersonId(personId);
-    setLoading(true);
+    setLoading(!canUse);
     setError(null);
+    setPerson(canUse ? initialPerson : null);
+    setCredits(canUse ? buildCredits(initialPerson.combined_credits) : []);
   }
 
   useEffect(() => {
     if (!personId) return;
+    if (initialPerson && String(initialPerson.id) === String(personId)) {
+      return;
+    }
 
     const controller = new AbortController();
     const { signal } = controller;
@@ -84,7 +91,7 @@ function PersonDetailsContent({ params }) {
       });
 
     return () => controller.abort();
-  }, [personId]);
+  }, [personId, initialPerson]);
 
   if (loading)
     return (
@@ -454,6 +461,6 @@ function PersonDetailsContent({ params }) {
   );
 }
 
-export default function PersonPage({ params }) {
-  return <PersonDetailsContent params={params} />;
+export default function PersonPage({ params, initialPerson = null }) {
+  return <PersonDetailsContent params={params} initialPerson={initialPerson} />;
 }

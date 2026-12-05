@@ -17,8 +17,10 @@ const plusJakartaSans = Plus_Jakarta_Sans({
   weight: ["300", "400", "500", "600", "700", "800"],
 });
 
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://flixet.devajuice.com";
+
 export const metadata = {
-  metadataBase: new URL("https://flixet.devajuice.com"),
+  metadataBase: new URL(SITE_URL),
   alternates: {
     canonical: "/",
   },
@@ -55,7 +57,7 @@ export const metadata = {
   openGraph: {
     type: "website",
     locale: "en_US",
-    url: "https://flixet.devajuice.com",
+    url: SITE_URL,
     siteName: "Flixet",
     title: "Flixet - Watch Movies & TV Shows",
     description:
@@ -91,18 +93,18 @@ const jsonLd = {
     {
       "@type": "WebSite",
       name: "Flixet",
-      url: "https://flixet.devajuice.com",
+      url: SITE_URL,
       potentialAction: {
         "@type": "SearchAction",
-        target: "https://flixet.devajuice.com/search?q={search_term_string}",
+        target: `${SITE_URL}/search?q={search_term_string}`,
         "query-input": "required name=search_term_string",
       },
     },
     {
       "@type": "Organization",
       name: "Flixet",
-      url: "https://flixet.devajuice.com",
-      logo: "https://flixet.devajuice.com/android-chrome-512x512.png",
+      url: SITE_URL,
+      logo: `${SITE_URL}/android-chrome-512x512.png`,
     },
   ],
 };

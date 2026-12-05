@@ -3,10 +3,16 @@ import { getMovieDetails } from "@/lib/tmdb";
 
 const IMG = "https://image.tmdb.org/t/p";
 
+async function fetchMovie(id) {
+  return getMovieDetails(id, {
+    append_to_response: "credits,videos,recommendations,watch/providers,external_ids",
+  });
+}
+
 export async function generateMetadata({ params }) {
   const { id } = await params;
   try {
-    const movie = await getMovieDetails(id);
+    const movie = await fetchMovie(id);
     const title = movie?.title ? `${movie.title} - Flixet` : "Movie - Flixet";
     const description =
       movie?.overview?.slice(0, 160)?.trim() ||
@@ -45,5 +51,12 @@ export async function generateMetadata({ params }) {
 }
 
 export default async function MoviePage({ params }) {
-  return <MovieDetailsClient params={params} />;
+  const { id } = await params;
+  let initialMovie = null;
+  try {
+    initialMovie = await fetchMovie(id);
+  } catch {
+    initialMovie = null;
+  }
+  return <MovieDetailsClient params={params} initialMovie={initialMovie} />;
 }

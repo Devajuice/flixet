@@ -13,9 +13,8 @@ const GENRE_MAP = {
   action: 10759,
   comedy: 35,
   drama: 18,
-  horror: 9648,
+  mystery: 9648,
   "sci-fi": 10765,
-  thriller: 9648,
   romance: 10749,
   animation: 16,
 };

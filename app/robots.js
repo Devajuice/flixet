@@ -1,3 +1,5 @@
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://flixet.devajuice.com";
+
 export default function robots() {
   return {
     rules: [
@@ -7,7 +9,7 @@ export default function robots() {
         disallow: ["/api/"],
       },
     ],
-    sitemap: "https://flixet.devajuice.com/sitemap.xml",
-    host: "https://flixet.devajuice.com",
+    sitemap: `${SITE_URL}/sitemap.xml`,
+    host: SITE_URL,
   };
 }
