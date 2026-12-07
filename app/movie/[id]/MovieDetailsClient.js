@@ -242,9 +242,16 @@ export default function MovieDetails({ params, initialMovie = null }) {
   const [showPlayer, setShowPlayer] = useState(false);
   const [showTrailer, setShowTrailer] = useState(false);
   const [imdbRating, setImdbRating] = useState(undefined);
+  const [now, setNow] = useState(null);
   const { addToContinueWatching } = useContinueWatching();
   const { addToHistory } = useHistory();
   const hasAdded = useRef(false);
+
+  useEffect(() => {
+    setNow(Date.now());
+    const timer = setInterval(() => setNow(Date.now()), 60000);
+    return () => clearInterval(timer);
+  }, []);
 
   const [prevMovieId, setPrevMovieId] = useState(movieId);
   if (movieId !== prevMovieId) {
@@ -562,6 +569,13 @@ export default function MovieDetails({ params, initialMovie = null }) {
                 )}
                 {movie.runtime && (
                   <div className="movie-hero-meta-item"><Clock size={14} /><span>{formatRuntime(movie.runtime)}</span></div>
+                )}
+                {movie.runtime && now && (
+                  <div className="movie-hero-meta-item">
+                    <span style={{ color: "var(--text-secondary)" }}>
+                      Ends at {new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" }).format(new Date(now + movie.runtime * 60 * 1000))}
+                    </span>
+                  </div>
                 )}
               </div>
 
