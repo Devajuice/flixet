@@ -20,6 +20,6 @@
   "devDependencies": {
     "baseline-browser-mapping": "^2.11.44",
     "eslint": "^9.0.0",
-    "eslint-config-next": "^16.1.6"
+    "eslint-config-next": "^16.5.1"
   }
 }
